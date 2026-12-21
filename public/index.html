@@ -182,6 +182,9 @@ select {
 .gbox #ggen { margin-top: 6px; padding: 0 2px; }
 .gshare { background: var(--tile); border-radius: 14px; padding: 4px 14px 14px; margin-top: 8px; font-size: 14px; }
 .gshare .row { margin-top: 0; }
+.pwrow { display: flex; align-items: center; gap: 8px; }
+.pwrow code, .pwrow input { flex: 1; min-width: 0; }
+.pwrow code { font: 600 17px/1.3 ui-monospace, Menlo, Consolas, monospace; background: var(--tile); border-radius: 12px; padding: 12px; overflow-wrap: anywhere; }
 .mrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .mrow small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
 .room { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: -6px 0 18px; padding: 4px 4px 4px 14px; background: var(--tile); border-radius: 14px; font-size: 15px; }
@@ -315,6 +318,7 @@ select {
   var entries = [], cfg = defCfg(), prefs = { mode: "rosco", rosco: null, theme: "auto" };
   var filter = "all", sheetMode = "", openIdx = null, editing = false, wasRandom = false, pick = 0, arm = "", armTimer = null;
   var syncState = "loading", lastFocus = null, toastTimer = null, writing = {};
+  var roomPass = "", showPass = false; // la contraseña se guarda solo en este dispositivo, para poder invitar desde Opciones
   var roomId = "", roomLabel = "", pending = 0, pollT = null, lastSnap = "", migTried = false;
   // Plazas: cada sala admite 3 dispositivos. seat: "pending" (aún no ha entrado), "ok" o "legacy" (base de datos sin plazas).
   var SEATS = 3, DK = "abecedario-dispositivo", deviceId = "", seat = "pending", members = [], joining = null;
@@ -742,6 +746,16 @@ select {
       [["auto", "Automático"], ["light", "Claro"], ["dark", "Oscuro"]].map(function (t) { return '<button type="button" data-act="theme" data-t="' + t[0] + '" aria-pressed="' + (prefs.theme === t[0]) + '">' + t[1] + "</button>"; }).join("") + "</div>";
     if (REMOTE && roomId) {
       h += '<span class="lab">Sala</span><div class="row"><b>' + esc(roomLabel) + '</b><button class="btn ghost" data-act="leave" type="button">Salir de la sala</button></div>';
+      h += '<span class="lab">Contraseña de la sala</span>';
+      if (roomPass) {
+        h += '<div class="pwrow"><code>' + (showPass ? esc(roomPass) : "••••••••") + '</code><button class="btn ghost" data-act="eyeR" type="button" aria-pressed="' + showPass + '">' + (showPass ? "Ocultar" : "Ver") + "</button></div>" +
+          '<div class="row"><button class="btn ghost" data-act="copyR" type="button">Copiar invitación</button>' +
+          (navigator.share ? '<button class="btn ghost" data-act="sendR" type="button">Compartir</button>' : "") + "</div>" +
+          '<p class="hint">La invitación lleva el nombre de la sala, la contraseña y el enlace. Mandádsela solo a vuestra pareja.</p>';
+      } else {
+        h += '<p class="hint" style="margin-top:0">Este dispositivo no la tiene guardada porque entrasteis antes de esta versión. Escribidla una vez y la guardo aquí para poder verla e invitar.</p>' +
+          '<div class="pwrow"><label class="sr" for="rpass">Contraseña de la sala</label><input type="text" id="rpass" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="40"><button class="btn ghost" data-act="savePass" type="button">Guardar</button></div>';
+      }
       if (seat === "ok" && members.length) {
         h += '<span class="lab">Dispositivos · ' + members.length + " de " + SEATS + "</span>";
         h += members.map(function (m) {
@@ -890,6 +904,21 @@ select {
         LETTERS.forEach(function (_, i) { var t = $("#ide-" + i); if (t) saveLetterIdeas(i, parseLines(t.value)); });
         sheetMode = "opts"; renderSheet(); toast("Ideas guardadas."); break;
       case "leave": leaveRoom(); break;
+      case "eyeR": showPass = !showPass; renderSheet(); break;
+      case "copyR": copyText(shareText(roomLabel, roomPass)); break;
+      case "sendR": navigator.share({ text: shareText(roomLabel, roomPass) }).catch(function () {}); break;
+      case "savePass":
+        f = ($("#rpass").value || "").trim(); if (!f) break;
+        (function (p, rid) {
+          deriveRoom(roomLabel, p).then(function (id) {
+            if (rid !== roomId) return;
+            if (id !== roomId) { toast("Esa no es la contraseña de esta sala. Revisad que esté escrita igual."); return; }
+            roomPass = p; showPass = true;
+            try { localStorage.setItem(RK, JSON.stringify({ id: roomId, label: roomLabel, pass: p })); } catch (x) {}
+            renderSheet(); toast("Contraseña guardada en este dispositivo.");
+          });
+        })(f, roomId);
+        break;
       case "kick":
         f = b.getAttribute("data-d");
         if (arm !== "kick:" + f) { setArm("kick:" + f); renderSheet(); }
@@ -935,8 +964,8 @@ select {
     $("#gate").hidden = false; $("#room").hidden = true; document.body.style.overflow = "hidden";
     var f = $("#gname"); if (f) f.focus();
   }
-  function startRoom(id, label) {
-    roomId = id; roomLabel = label; entries = []; cfg = defCfg(); lastSnap = ""; syncState = "loading"; migTried = false; writing = {};
+  function startRoom(id, label, pass) {
+    roomId = id; roomLabel = label; roomPass = pass || ""; showPass = false; entries = []; cfg = defCfg(); lastSnap = ""; syncState = "loading"; migTried = false; writing = {};
     seat = "pending"; members = []; joining = null;
     ensureRosco();
     $("#gate").hidden = true; document.body.style.overflow = "";
@@ -963,8 +992,8 @@ select {
     if (n.length < 3 || p.length < 4) { gerr("El nombre necesita 3 letras o más y la contraseña 4 o más."); return; }
     gerr(""); var b = $("#gbtn"); b.disabled = true; b.textContent = "Entrando…";
     deriveRoom(n, p).then(function (id) {
-      try { localStorage.setItem(RK, JSON.stringify({ id: id, label: n })); } catch (x) {}
-      startRoom(id, n);
+      try { localStorage.setItem(RK, JSON.stringify({ id: id, label: n, pass: p })); } catch (x) {}
+      startRoom(id, n, p);
     }).catch(function () {
       gerr("No se pudo abrir la sala. Abre la página con la dirección https del enlace.");
     }).then(function () { b.disabled = false; b.textContent = "Entrar"; });
@@ -984,19 +1013,21 @@ select {
     }
     return out;
   }
-  function shareText() {
-    return "Abecedario de citas\nSala: " + $("#gname").value.trim() + "\nContraseña: " + $("#gpass").value.trim() + "\n" + location.origin + location.pathname;
+  function shareText(name, pass) {
+    if (name == null) { name = $("#gname").value.trim(); pass = $("#gpass").value.trim(); }
+    return "Abecedario de citas\nSala: " + name + "\nContraseña: " + pass + "\n" + location.origin + location.pathname;
+  }
+  function copyText(t) {
+    if (!navigator.clipboard) { toast("Este navegador no deja copiar. Apuntadla a mano."); return; }
+    navigator.clipboard.writeText(t).then(function () { toast("Copiado. Pegadlo en un chat con vuestra pareja."); },
+      function () { toast("No se pudo copiar. Apuntadla a mano."); });
   }
   $("#ggen").addEventListener("click", function () {
     $("#gpass").value = genPass(); setEye(true);
     $("#gshare").hidden = false; $("#gsend").hidden = !navigator.share;
     if (!$("#gname").value.trim()) $("#gname").focus();
   });
-  $("#gcopy").addEventListener("click", function () {
-    if (!navigator.clipboard) { toast("Este navegador no deja copiar. Apuntadla a mano."); return; }
-    navigator.clipboard.writeText(shareText()).then(function () { toast("Copiado. Pegadlo en un chat con vuestra pareja."); },
-      function () { toast("No se pudo copiar. Apuntadla a mano."); });
-  });
+  $("#gcopy").addEventListener("click", function () { copyText(shareText()); });
   $("#gsend").addEventListener("click", function () {
     navigator.share({ text: shareText() }).catch(function () {});
   });
@@ -1011,7 +1042,7 @@ select {
     ensureRosco(); renderAll();
     var saved = null;
     try { saved = JSON.parse(localStorage.getItem(RK) || "null"); } catch (e) {}
-    if (saved && /^[0-9a-f]{64}$/.test(saved.id)) startRoom(saved.id, saved.label || "vuestra sala");
+    if (saved && /^[0-9a-f]{64}$/.test(saved.id)) startRoom(saved.id, saved.label || "vuestra sala", saved.pass || "");
     else showGate();
   }
   init();
