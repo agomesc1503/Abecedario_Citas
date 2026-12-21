@@ -176,6 +176,14 @@ select {
 .gerr { font-weight: 700; border-left: 4px solid var(--accent); padding-left: 10px; margin: 14px 0 0; }
 .gnote { color: var(--muted); font-size: 14px; margin: 16px 0 0; }
 .gbox .btn { margin-top: 22px; }
+.gbox .pw { display: flex; gap: 8px; }
+.gbox .pw input { flex: 1; min-width: 0; }
+.gbox .pw .btn, .gbox .gshare .btn { margin-top: 0; }
+.gbox #ggen { margin-top: 6px; padding: 0 2px; }
+.gshare { background: var(--tile); border-radius: 14px; padding: 4px 14px 14px; margin-top: 8px; font-size: 14px; }
+.gshare .row { margin-top: 0; }
+.mrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.mrow small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
 .room { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: -6px 0 18px; padding: 4px 4px 4px 14px; background: var(--tile); border-radius: 14px; font-size: 15px; }
 .room span { min-width: 0; overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: reduce) {
@@ -234,7 +242,18 @@ select {
     <label class="lab" for="gname">Nombre de la sala</label>
     <input id="gname" type="text" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="40" placeholder="por ejemplo: sala-de-los-dos">
     <label class="lab" for="gpass">Contraseña</label>
-    <input id="gpass" type="password" autocapitalize="none" autocorrect="off" maxlength="40" placeholder="algo sencillo que recordéis">
+    <div class="pw">
+      <input id="gpass" type="password" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="40" placeholder="algo que recordéis los dos">
+      <button class="btn ghost" id="geye" type="button" aria-controls="gpass" aria-pressed="false">Ver</button>
+    </div>
+    <button class="btn link" id="ggen" type="button">Crear una contraseña segura</button>
+    <div class="gshare" id="gshare" hidden>
+      <p>Guardadla y pasádsela a vuestra pareja junto con el nombre de la sala. No se puede recuperar si se pierde.</p>
+      <div class="row">
+        <button class="btn ghost" id="gcopy" type="button">Copiar sala y contraseña</button>
+        <button class="btn ghost" id="gsend" type="button" hidden>Compartir</button>
+      </div>
+    </div>
     <p class="gerr" id="gerr" role="alert" hidden></p>
     <button class="btn primary block" id="gbtn" type="submit">Entrar</button>
     <p class="gnote">Si la sala sale vacía y no es nueva, revisad que el nombre y la contraseña estén escritos igual que la primera vez. Si cambia una letra, se abre otra sala distinta.</p>
@@ -297,6 +316,8 @@ select {
   var filter = "all", sheetMode = "", openIdx = null, editing = false, wasRandom = false, pick = 0, arm = "", armTimer = null;
   var syncState = "loading", lastFocus = null, toastTimer = null, writing = {};
   var roomId = "", roomLabel = "", pending = 0, pollT = null, lastSnap = "", migTried = false;
+  // Plazas: cada sala admite 3 dispositivos. seat: "pending" (aún no ha entrado), "ok" o "legacy" (base de datos sin plazas).
+  var SEATS = 3, DK = "abecedario-dispositivo", deviceId = "", seat = "pending", members = [], joining = null;
 
   function defCfg() { return { roscos: { "1": "Rosco 1" }, ideas: {}, archived: {} }; }
   function normCfg(c) {
@@ -380,7 +401,7 @@ select {
 
   /* ---------- Supabase ---------- */
   function hdrs(extra) {
-    var h = { apikey: CFG.key, "x-room": roomId };
+    var h = { apikey: CFG.key, "x-room": roomId, "x-device": deviceId };
     if (CFG.key.indexOf("eyJ") === 0) h.Authorization = "Bearer " + CFG.key;
     for (var k in (extra || {})) h[k] = extra[k];
     return h;
@@ -425,14 +446,66 @@ select {
       });
   }
 
+  /* ---------- plazas ---------- */
+  function devLabel() {
+    var u = navigator.userAgent || "";
+    var d = /iPhone/.test(u) ? "iPhone" : /iPad/.test(u) ? "iPad" : /Android/.test(u) ? (/Mobile/.test(u) ? "Móvil Android" : "Tablet Android")
+      : /Windows/.test(u) ? "Ordenador Windows" : /Macintosh/.test(u) ? "Mac" : /Linux/.test(u) ? "Ordenador Linux" : "Dispositivo";
+    var b = /Edg\//.test(u) ? "Edge" : /SamsungBrowser/.test(u) ? "Samsung Internet" : /Firefox|FxiOS/.test(u) ? "Firefox" : /Chrome|CriOS/.test(u) ? "Chrome" : /Safari/.test(u) ? "Safari" : "";
+    return (d + (b ? " · " + b : "")).slice(0, 40);
+  }
+  // Entra en la sala ocupando una plaza (o confirma la que ya tiene). Si está llena, falla con full = true.
+  function join() {
+    if (seat !== "pending") return Promise.resolve();
+    if (joining) return joining;
+    var rid = roomId;
+    joining = fetch(CFG.url + "/rest/v1/miembro?on_conflict=room,device", {
+      method: "POST",
+      headers: hdrs({ "Content-Type": "application/json", Prefer: "resolution=ignore-duplicates,return=minimal" }),
+      body: JSON.stringify([{ room: rid, device: deviceId, label: devLabel() }])
+    }).then(function (r) {
+      if (rid !== roomId) return;
+      if (r.ok) { seat = "ok"; return; }
+      if (r.status === 404) { seat = "legacy"; return; }
+      return r.text().then(function (t) {
+        var er = new Error("join " + r.status); er.full = /sala_llena/.test(t); throw er;
+      });
+    });
+    joining.then(function () { joining = null; }, function () { joining = null; });
+    return joining;
+  }
+  function loadMembers(rid) {
+    if (seat !== "ok") return Promise.resolve(null);
+    return api("/rest/v1/miembro?select=device,label,joined_at&room=eq." + rid + "&order=joined_at")
+      .then(function (r) { return r.json(); }, function (e) { if (e.status === 404) { seat = "legacy"; return null; } throw e; });
+  }
+  function freeSeat(dev) {
+    return api("/rest/v1/miembro?room=eq." + roomId + "&device=eq." + encodeURIComponent(dev), { method: "DELETE" });
+  }
+  function kickOut(msg) { leaveRoom(true); gerr(msg); }
+
   function load() {
     if (!REMOTE || !roomId || pending) return Promise.resolve();
     var rid = roomId;
+    if (seat === "pending") {
+      return join().then(function () { return load(); }, function (e) {
+        if (rid !== roomId) return;
+        if (e && e.full) kickOut("Esta sala ya tiene " + SEATS + " dispositivos dentro. Pedid a quien esté dentro que libere una plaza en Opciones (el engranaje) y volved a entrar.");
+        else { syncState = "error"; renderSync(); }
+      });
+    }
     return Promise.all([
       api("/rest/v1/entrada?select=id,rosco,letter,idea,done_at,note,photo,created_at&room=eq." + rid + "&order=created_at").then(function (r) { return r.json(); }),
-      api("/rest/v1/ajustes?select=data&room=eq." + rid).then(function (r) { return r.json(); })
+      api("/rest/v1/ajustes?select=data&room=eq." + rid).then(function (r) { return r.json(); }),
+      loadMembers(rid)
     ]).then(function (res) {
       if (rid !== roomId || pending) return;
+      if (res[2]) {
+        var mine = res[2].some(function (m) { return m.device === deviceId; });
+        if (!mine) { kickOut("Este dispositivo ya no tiene plaza en la sala: lo ha liberado alguien desde dentro. Si hay sitio, podéis volver a entrar con el nombre y la contraseña."); return; }
+        var ms = JSON.stringify(res[2]);
+        if (ms !== JSON.stringify(members)) { members = res[2]; if (sheetMode === "opts") refreshSheet(); }
+      }
       if (!res[1].length) {
         if (migTried) { syncState = "error"; renderSync(); return; }
         migTried = true; syncState = "migrating"; renderSync();
@@ -667,7 +740,19 @@ select {
     h += '<span class="lab">Ideas de las letras</span><button class="btn ghost block" data-act="ideasAll" type="button">Editar las ideas de todas las letras</button>';
     h += '<span class="lab">Aspecto</span><div class="seg wide" role="group" aria-label="Tema">' +
       [["auto", "Automático"], ["light", "Claro"], ["dark", "Oscuro"]].map(function (t) { return '<button type="button" data-act="theme" data-t="' + t[0] + '" aria-pressed="' + (prefs.theme === t[0]) + '">' + t[1] + "</button>"; }).join("") + "</div>";
-    if (REMOTE && roomId) h += '<span class="lab">Sala</span><div class="row"><b>' + esc(roomLabel) + '</b><button class="btn ghost" data-act="leave" type="button">Salir de la sala</button></div>';
+    if (REMOTE && roomId) {
+      h += '<span class="lab">Sala</span><div class="row"><b>' + esc(roomLabel) + '</b><button class="btn ghost" data-act="leave" type="button">Salir de la sala</button></div>';
+      if (seat === "ok" && members.length) {
+        h += '<span class="lab">Dispositivos · ' + members.length + " de " + SEATS + "</span>";
+        h += members.map(function (m) {
+          var me = m.device === deviceId, k = "kick:" + m.device, d = new Date(m.joined_at);
+          var when = isNaN(d) ? "" : "Desde el " + d.toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" });
+          return '<div class="mrow"><div><b>' + esc(m.label || "Dispositivo") + "</b>" + (me ? " <span class=\"chip done\">Este</span>" : "") + "<small>" + esc(when) + "</small></div>" +
+            (me ? "" : '<button class="btn link" data-act="kick" data-d="' + esc(m.device) + '" type="button">' + (arm === k ? "¿Liberar? Toca otra vez" : "Liberar plaza") + "</button>") + "</div>";
+        }).join("");
+        h += '<p class="hint">Solo pueden entrar ' + SEATS + " dispositivos. Si cambiáis de móvil o borráis los datos del navegador, liberad aquí la plaza del antiguo. Al salir de la sala, este dispositivo deja su plaza libre.</p>";
+      }
+    }
     return h;
   }
 
@@ -805,6 +890,16 @@ select {
         LETTERS.forEach(function (_, i) { var t = $("#ide-" + i); if (t) saveLetterIdeas(i, parseLines(t.value)); });
         sheetMode = "opts"; renderSheet(); toast("Ideas guardadas."); break;
       case "leave": leaveRoom(); break;
+      case "kick":
+        f = b.getAttribute("data-d");
+        if (arm !== "kick:" + f) { setArm("kick:" + f); renderSheet(); }
+        else {
+          setArm("");
+          freeSeat(f).then(function () {
+            members = members.filter(function (m) { return m.device !== f; }); renderSheet(); toast("Plaza liberada.");
+          }, function () { toast("No se pudo liberar la plaza. Comprueba la conexión."); });
+        }
+        break;
     }
   });
   sheetEl.addEventListener("change", function (e) {
@@ -842,6 +937,7 @@ select {
   }
   function startRoom(id, label) {
     roomId = id; roomLabel = label; entries = []; cfg = defCfg(); lastSnap = ""; syncState = "loading"; migTried = false; writing = {};
+    seat = "pending"; members = []; joining = null;
     ensureRosco();
     $("#gate").hidden = true; document.body.style.overflow = "";
     $("#room").hidden = false; $("#roomName").textContent = label;
@@ -850,11 +946,13 @@ select {
     clearInterval(pollT);
     pollT = setInterval(function () { if (!document.hidden) load(); }, 8000);
   }
-  function leaveRoom() {
-    clearInterval(pollT); roomId = ""; entries = []; cfg = defCfg(); lastSnap = "";
+  // kicked = true: ya no tiene plaza, no hace falta liberarla.
+  function leaveRoom(kicked) {
+    if (kicked !== true && seat === "ok") freeSeat(deviceId).catch(function () {});
+    clearInterval(pollT); roomId = ""; entries = []; cfg = defCfg(); lastSnap = ""; seat = "pending"; members = [];
     if (sheetMode) closeSheet();
     try { localStorage.removeItem(RK); } catch (e) {}
-    $("#gpass").value = "";
+    $("#gpass").value = ""; setEye(false); $("#gshare").hidden = true;
     renderAll(); showGate();
   }
   function gerr(msg) { var g = $("#gerr"); g.textContent = msg; g.hidden = !msg; }
@@ -871,11 +969,44 @@ select {
       gerr("No se pudo abrir la sala. Abre la página con la dirección https del enlace.");
     }).then(function () { b.disabled = false; b.textContent = "Entrar"; });
   });
-  $("#leave").addEventListener("click", leaveRoom);
+  function setEye(show) {
+    $("#gpass").type = show ? "text" : "password";
+    var b = $("#geye"); b.textContent = show ? "Ocultar" : "Ver"; b.setAttribute("aria-pressed", show ? "true" : "false");
+  }
+  $("#geye").addEventListener("click", function () { setEye($("#gpass").type === "password"); });
+  function genPass() {
+    var abc = "abcdefghjkmnpqrstuvwxyz23456789", out = "", buf = new Uint8Array(1);
+    while (out.replace(/-/g, "").length < 12) {
+      crypto.getRandomValues(buf);
+      if (buf[0] >= 248) continue; /* 248 = 31*8, evita sesgo */
+      out += abc[buf[0] % 31];
+      if (out.length === 4 || out.length === 9) out += "-";
+    }
+    return out;
+  }
+  function shareText() {
+    return "Abecedario de citas\nSala: " + $("#gname").value.trim() + "\nContraseña: " + $("#gpass").value.trim() + "\n" + location.origin + location.pathname;
+  }
+  $("#ggen").addEventListener("click", function () {
+    $("#gpass").value = genPass(); setEye(true);
+    $("#gshare").hidden = false; $("#gsend").hidden = !navigator.share;
+    if (!$("#gname").value.trim()) $("#gname").focus();
+  });
+  $("#gcopy").addEventListener("click", function () {
+    if (!navigator.clipboard) { toast("Este navegador no deja copiar. Apuntadla a mano."); return; }
+    navigator.clipboard.writeText(shareText()).then(function () { toast("Copiado. Pegadlo en un chat con vuestra pareja."); },
+      function () { toast("No se pudo copiar. Apuntadla a mano."); });
+  });
+  $("#gsend").addEventListener("click", function () {
+    navigator.share({ text: shareText() }).catch(function () {});
+  });
+  $("#leave").addEventListener("click", function () { leaveRoom(); });
   document.addEventListener("visibilitychange", function () { if (!document.hidden) load(); });
 
   function init() {
     loadPrefs(); applyTheme();
+    try { deviceId = localStorage.getItem(DK) || ""; } catch (e) {}
+    if (!/^[0-9a-f-]{36}$/.test(deviceId)) { deviceId = uid(); try { localStorage.setItem(DK, deviceId); } catch (e) {} }
     if (!REMOTE) { lsLoad(); ensureRosco(); syncState = "local"; renderAll(); return; }
     ensureRosco(); renderAll();
     var saved = null;

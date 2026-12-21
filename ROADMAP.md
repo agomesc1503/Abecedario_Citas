@@ -59,7 +59,12 @@ La app permite jugar de dos formas, y se cambia de una a otra en cualquier momen
 - ✅ Web antigua de Netlify borrada.
 - ✅ Tarea de GitHub que consulta Supabase cada 3 días para que no se pause por inactividad.
 
-### 1.7 Comprobación final ⬜
+### 1.7 Entrada a la sala ⬜
+- ✅ Botón para ver la contraseña mientras se escribe.
+- ✅ Botón para crear una contraseña segura y copiarla o compartirla.
+- ⬜ Máximo 3 dispositivos por sala, con «Liberar plaza» en Opciones (`plazas.sql`, se aplica después de publicar la web).
+
+### 1.8 Comprobación final ⬜
 - ⬜ Entrar los dos en la web nueva y confirmar que se ven las citas y las fotos del Rosco 1.
 
 ---
