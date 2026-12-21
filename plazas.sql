@@ -43,9 +43,13 @@ drop policy if exists miembro_entrar on public.miembro;
 create policy miembro_entrar on public.miembro for insert to anon
   with check (room = coalesce(current_setting('request.headers', true)::json->>'x-room', '')
           and device = coalesce(current_setting('request.headers', true)::json->>'x-device', ''));
--- Ver y liberar plazas: solo quien ya tiene plaza.
+-- Ver y liberar plazas: solo quien ya tiene plaza. Cada uno ve además su propia fila
+-- (lo exige el insert con on_conflict de la web).
 drop policy if exists miembro_ver on public.miembro;
-create policy miembro_ver on public.miembro for select to anon using (public.sala_ok(room));
+create policy miembro_ver on public.miembro for select to anon using (
+  public.sala_ok(room)
+  or (room = coalesce(current_setting('request.headers', true)::json->>'x-room', '')
+      and device = coalesce(current_setting('request.headers', true)::json->>'x-device', '')));
 drop policy if exists miembro_liberar on public.miembro;
 create policy miembro_liberar on public.miembro for delete to anon using (public.sala_ok(room));
 grant select, insert, delete on public.miembro to anon;
