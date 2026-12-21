@@ -1,0 +1,28 @@
+# Evita que Supabase pause el proyecto por inactividad.
+# Cada 3 días hace una lectura a la base de datos (la misma que hace la app al abrirse).
+# Si falla, GitHub te manda un correo: suele significar que el proyecto se ha pausado.
+name: Mantener Supabase activo
+
+on:
+  schedule:
+    - cron: "17 8 */3 * *"   # a las 08:17 UTC, cada 3 días
+  workflow_dispatch:          # botón "Run workflow" para lanzarla a mano
+
+permissions: {}
+
+jobs:
+  consulta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Leer de la base de datos
+        env:
+          # Clave pública (publishable): es la misma que va dentro de public/index.html.
+          SUPABASE_URL: https://drlucgzcxoxljntflxid.supabase.co
+          SUPABASE_KEY: sb_publishable_7TXEfa5wZ8lxpnGsy5ygIA_QU37Ek0v
+        run: |
+          code=$(curl -sS -o respuesta.txt -w '%{http_code}' --retry 3 --retry-delay 10 \
+            -H "apikey: $SUPABASE_KEY" -H "x-room: keepalive" \
+            "$SUPABASE_URL/rest/v1/cita?select=letter&room=eq.keepalive&limit=1")
+          echo "Respuesta HTTP $code: $(cat respuesta.txt)"
+          test "$code" = "200"
