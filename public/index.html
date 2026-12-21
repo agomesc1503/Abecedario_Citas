@@ -143,6 +143,8 @@ select {
 .entry { margin-top: 18px; padding-top: 6px; border-top: 1px solid var(--line); }
 .entry.solo { border-top: 0; margin-top: 0; padding-top: 0; }
 .ehead { margin-top: 12px; font: 700 18px/1.25 var(--font-display); }
+.rbox { margin-bottom: 12px; }
+.ract { display: flex; flex-wrap: wrap; gap: 4px; margin-top: -4px; }
 .rn { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
 .rn input { flex: 1; min-width: 0; }
 .rn small { color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -296,12 +298,13 @@ select {
   var syncState = "loading", lastFocus = null, toastTimer = null, writing = {};
   var roomId = "", roomLabel = "", pending = 0, pollT = null, lastSnap = "", migTried = false;
 
-  function defCfg() { return { roscos: { "1": "Rosco 1" }, ideas: {} }; }
+  function defCfg() { return { roscos: { "1": "Rosco 1" }, ideas: {}, archived: {} }; }
   function normCfg(c) {
     c = c || {};
     var r = defCfg();
     if (c.roscos && Object.keys(c.roscos).length) r.roscos = c.roscos;
     if (c.ideas) r.ideas = c.ideas;
+    if (c.archived) r.archived = c.archived;
     return r;
   }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -325,7 +328,11 @@ select {
     return a.length ? a : [1];
   }
   function roscoName(n) { return cfg.roscos[n] || ("Rosco " + n); }
-  function ensureRosco() { var l = roscoList(); if (l.indexOf(prefs.rosco) < 0) prefs.rosco = l[l.length - 1]; }
+  // Los archivados no salen en el selector ni para asignar citas; siempre queda al menos uno activo.
+  function isArchived(n) { return !!cfg.archived[n]; }
+  function activeRoscos() { var l = roscoList(), a = l.filter(function (n) { return !isArchived(n); }); return a.length ? a : l; }
+  function ensureRosco() { var l = activeRoscos(); if (l.indexOf(prefs.rosco) < 0) prefs.rosco = l[l.length - 1]; }
+  function roscoEntries(n) { return entries.filter(function (e) { return e.rosco === n; }); }
   function entriesOf(i) {
     return entries.filter(function (e) { return e.letter === i; }).sort(function (a, b) {
       return (b.doneAt || "").localeCompare(a.doneAt || "") || (b.created || "").localeCompare(a.created || "");
@@ -491,6 +498,27 @@ select {
     pick = 0; persistCfg();
   }
   function parseLines(s) { return String(s || "").split("\n").map(function (x) { return x.trim(); }).filter(Boolean); }
+  function archiveRosco(n, on) {
+    if (on && activeRoscos().length === 1 && !isArchived(n)) { toast("Necesitáis al menos un rosco sin archivar."); return; }
+    if (on) cfg.archived[n] = true; else delete cfg.archived[n];
+    ensureRosco(); savePrefs(); persistCfg();
+    renderAll(); renderSheet();
+    toast(roscoName(n) + (on ? " archivado." : " vuelve a estar activo."));
+  }
+  // Borra el rosco y todas sus citas (con sus fotos). Las citas sueltas y las de otros roscos no se tocan.
+  function deleteRosco(n) {
+    if (!isArchived(n) && activeRoscos().length === 1) { toast("Necesitáis al menos un rosco sin archivar."); return; }
+    var name = roscoName(n), gone = roscoEntries(n);
+    gone.forEach(function (e) { dropPhoto(e.photo); });
+    entries = entries.filter(function (e) { return e.rosco !== n; });
+    delete cfg.roscos[n]; delete cfg.archived[n];
+    if (!Object.keys(cfg.roscos).length) { var l = activeRoscos(); cfg.roscos[l[0]] = roscoName(l[0]); }
+    ensureRosco(); savePrefs();
+    if (REMOTE && gone.length) chain("rosco-" + n, function () { return api("/rest/v1/entrada?room=eq." + roomId + "&rosco=eq." + n, { method: "DELETE" }); });
+    persistCfg();
+    renderAll(); renderSheet();
+    toast(name + " borrado.");
+  }
   function newRosco() {
     var l = roscoList(), n = l[l.length - 1] + 1;
     cfg.roscos[n] = "Rosco " + n; prefs.rosco = n; savePrefs(); persistCfg();
@@ -520,7 +548,7 @@ select {
   function renderRosco() {
     var bar = $("#roscobar");
     if (prefs.mode !== "rosco") { bar.hidden = true; bar.innerHTML = ""; return; }
-    var l = roscoList();
+    var l = activeRoscos();
     var h = '<div class="rrow"><label class="sr" for="roscoSel">Rosco</label><select id="roscoSel">' +
       l.map(function (n) { return '<option value="' + n + '"' + (n === prefs.rosco ? " selected" : "") + ">" + esc(roscoName(n)) + " · " + doneCount(n) + " de " + LETTERS.length + "</option>"; }).join("") +
       '</select><button class="btn ghost" data-act="newRosco" type="button">Nuevo rosco</button></div>';
@@ -592,7 +620,7 @@ select {
     h += '<label class="lab" for="note-' + id + '">Cómo fue</label><textarea class="enote" id="note-' + id + '" data-e="' + id + '" rows="3" placeholder="Lo mejor de la cita, lo que repetiríais…">' + esc(e.note) + "</textarea>";
     if (!solo) {
       h += '<label class="lab" for="ros-' + id + '">Rosco</label><select class="ersel" id="ros-' + id + '" data-e="' + id + '"><option value="">Sin rosco</option>' +
-        roscoList().filter(function (r) { return r === e.rosco || !entryIn(e.letter, r); }).map(function (r) { return '<option value="' + r + '"' + (r === e.rosco ? " selected" : "") + ">" + esc(roscoName(r)) + "</option>"; }).join("") + "</select>";
+        roscoList().filter(function (r) { return r === e.rosco || (!isArchived(r) && !entryIn(e.letter, r)); }).map(function (r) { return '<option value="' + r + '"' + (r === e.rosco ? " selected" : "") + ">" + esc(roscoName(r)) + "</option>"; }).join("") + "</select>";
     }
     h += '<div class="row"><button class="btn link" data-act="delentry" data-e="' + id + '" type="button">' +
       (arm === "del:" + e.id ? "¿Seguro? Toca otra vez" : (solo ? "Volver a por hacer" : "Borrar esta cita")) + "</button></div></div>";
@@ -626,9 +654,16 @@ select {
       '<p class="hint">' + (rosco
         ? "Cada rosco es un abecedario completo. Cada letra se hace una vez por rosco; al llegar a 27 podéis empezar otro."
         : "Una sola rejilla. Cada letra se puede repetir y cada una cuenta cuántas veces la habéis hecho.") + "</p>";
-    h += '<span class="lab">Roscos</span>' + roscoList().map(function (n) {
-      return '<div class="rn"><label class="sr" for="rn-' + n + '">Nombre del rosco ' + n + '</label><input type="text" class="rname" id="rn-' + n + '" data-r="' + n + '" maxlength="30" value="' + esc(roscoName(n)) + '"><small>' + doneCount(n) + " de " + LETTERS.length + "</small></div>";
-    }).join("") + '<button class="btn ghost block" data-act="newRosco" type="button">Nuevo rosco</button>';
+    var rbox = function (n) {
+      var arch = isArchived(n), c = roscoEntries(n).length, k = "delR:" + n;
+      return '<div class="rbox"><div class="rn"><label class="sr" for="rn-' + n + '">Nombre del rosco ' + n + '</label><input type="text" class="rname" id="rn-' + n + '" data-r="' + n + '" maxlength="30" value="' + esc(roscoName(n)) + '"><small>' + doneCount(n) + " de " + LETTERS.length + "</small></div>" +
+        '<div class="ract"><button class="btn link" data-act="archR" data-r="' + n + '" type="button">' + (arch ? "Desarchivar" : "Archivar") + "</button>" +
+        '<button class="btn link" data-act="delR" data-r="' + n + '" type="button">' +
+        (arm === k ? (c ? (c === 1 ? "¿Borrar con su cita?" : "¿Borrar con sus " + c + " citas?") + " Toca otra vez" : "¿Borrar? Toca otra vez") : "Borrar") + "</button></div></div>";
+    };
+    var act = roscoList().filter(function (n) { return !isArchived(n); }), old = roscoList().filter(isArchived);
+    h += '<span class="lab">Roscos</span>' + act.map(rbox).join("") + '<button class="btn ghost block" data-act="newRosco" type="button">Nuevo rosco</button>';
+    if (old.length) h += '<span class="lab">Roscos archivados</span><p class="hint" style="margin:0 0 8px">No salen en el selector. Sus citas siguen contando en el modo por letras.</p>' + old.map(rbox).join("");
     h += '<span class="lab">Ideas de las letras</span><button class="btn ghost block" data-act="ideasAll" type="button">Editar las ideas de todas las letras</button>';
     h += '<span class="lab">Aspecto</span><div class="seg wide" role="group" aria-label="Tema">' +
       [["auto", "Automático"], ["light", "Claro"], ["dark", "Oscuro"]].map(function (t) { return '<button type="button" data-act="theme" data-t="' + t[0] + '" aria-pressed="' + (prefs.theme === t[0]) + '">' + t[1] + "</button>"; }).join("") + "</div>";
@@ -758,6 +793,12 @@ select {
       case "mode": prefs.mode = b.getAttribute("data-m"); savePrefs(); ensureRosco(); filter = "all"; Array.prototype.forEach.call($("#seg").children, function (x) { x.setAttribute("aria-pressed", x.getAttribute("data-f") === "all" ? "true" : "false"); }); renderAll(); renderSheet(); break;
       case "theme": prefs.theme = b.getAttribute("data-t"); savePrefs(); applyTheme(); renderSheet(); break;
       case "newRosco": newRosco(); break;
+      case "archR": f = +b.getAttribute("data-r"); setArm(""); archiveRosco(f, !isArchived(f)); break;
+      case "delR":
+        f = +b.getAttribute("data-r");
+        if (arm !== "delR:" + f) { setArm("delR:" + f); renderSheet(); }
+        else { setArm(""); deleteRosco(f); }
+        break;
       case "ideasAll": sheetMode = "ideas"; renderSheet(); sheetEl.scrollTop = 0; break;
       case "backOpts": sheetMode = "opts"; renderSheet(); sheetEl.scrollTop = 0; break;
       case "saveAll":

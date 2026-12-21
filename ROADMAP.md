@@ -13,7 +13,7 @@ Leyenda: ✅ hecho · 🟡 a medias · ⬜ pendiente
 - ✅ Salas con nombre y contraseña, sincronizadas entre los dos móviles (Supabase).
 - ✅ Fotos guardadas en Supabase Storage.
 
-## Fase 1: Roscos y opciones (primera gran actualización) 🟡
+## Fase 1: Roscos y opciones (primera gran actualización) ✅
 
 La app permite jugar de dos formas, y se cambia de una a otra en cualquier momento desde el engranaje:
 
@@ -44,14 +44,14 @@ La app permite jugar de dos formas, y se cambia de una a otra en cualquier momen
 - ✅ El sorteo también elige una idea al azar.
 - ✅ Editar las ideas desde la propia letra o desde las opciones.
 
-### 1.5 Engranaje de opciones 🟡
+### 1.5 Engranaje de opciones ✅
 - ✅ Elegir modo (por roscos o por letras). Se guarda en cada móvil.
 - ✅ Renombrar roscos y crear roscos nuevos.
 - ✅ Editar las ideas de las 27 letras en una sola pantalla.
 - ✅ Tema automático, claro u oscuro.
 - ✅ Datos de la sala y botón para salir.
-- ⬜ Archivar un rosco.
-- ⬜ Borrar un rosco entero (con sus citas).
+- ✅ Archivar y desarchivar roscos. Los archivados no salen en el selector, pero sus citas siguen contando en el modo por letras. Siempre queda al menos uno sin archivar.
+- ✅ Borrar un rosco entero con sus citas y fotos, con doble toque para confirmar. Las citas sueltas y las de otros roscos no se tocan.
 
 ### 1.6 Publicación ✅
 - ✅ Web publicada en Cloudflare Pages: https://abecedario-citas.pages.dev
