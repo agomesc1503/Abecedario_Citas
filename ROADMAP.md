@@ -64,7 +64,26 @@ La app permite jugar de dos formas, y se cambia de una a otra en cualquier momen
 - ✅ Botón para crear una contraseña segura y copiarla o compartirla.
 - ✅ Máximo 3 dispositivos por sala, con «Liberar plaza» en Opciones (`plazas.sql`, ya aplicado en Supabase).
 
-### 1.8 Comprobación final ⬜
+### 1.8 Aspecto ✅
+- ✅ Tema claro en rojo pastel y blanco roto, y tema oscuro cálido a juego.
+- ✅ Revisión de diseño: más contraste en textos, campos y bordes.
+- ✅ En el móvil la página ya no se desliza hacia los lados.
+- ✅ Campo de fecha arreglado en iPhone y hueco de la foto más compacto.
+- ✅ Con una letra abierta, lo de detrás ya no se mueve.
+- ✅ Avisos más cortos que se quitan al tocarlos.
+
+### 1.9 Banco de ideas ✅
+- ✅ 216 ideas de serie, 8 por letra, y todas empiezan por su letra («Atardecer: …»).
+- ✅ Cada letra propone 3 ideas, con «Otras ideas» para ver más.
+- ✅ En un rosco nuevo salen primero las ideas que aún no habéis hecho.
+- ✅ «Volver a las de la app» para recuperar las ideas de serie. Lista completa en `IDEAS.md`.
+
+### 1.10 Logo ✅
+- ✅ Logo de imanes de nevera: fichas A, B y C con grosor y sombra sobre crema. Vale para parejas, amigos y familia.
+- ✅ Icono de la pestaña y de la pantalla de inicio del móvil, y logo junto al nombre en la cabecera.
+- ✅ En modo oscuro la ficha C pasa a clara para que no se pierda.
+
+### 1.11 Comprobación final ⬜
 - ⬜ Entrar los dos en la web nueva y confirmar que se ven las citas y las fotos del Rosco 1.
 
 ---
@@ -77,20 +96,21 @@ Se decide después de usar la Fase 1 un tiempo. Ideas:
 - ⬜ Valoración de cada cita y ranking de las mejores.
 - ⬜ Fecha prevista o recordatorio ("esta letra la hacemos el sábado").
 - ⬜ Resumen del año con las fotos.
-- ⬜ Instalar como app en el móvil (PWA).
+- 🟡 Instalar como app en el móvil (PWA). Ya tiene icono y manifest; falta que funcione sin conexión.
 
 ## Fase 3: Más personas ⬜
 
 A largo plazo:
 
 - ⬜ Espacios separados: pareja, amigos, familia.
-- ⬜ Banco de ideas con etiquetas, que se pueda compartir entre espacios.
+- 🟡 Banco de ideas con etiquetas, que se pueda compartir entre espacios. El banco ya existe (216 ideas); faltan las etiquetas y compartirlo.
 - ⬜ Cuentas reales e invitaciones, en lugar de nombre de sala y contraseña.
 
 ---
 
 ## Notas técnicas
 
-- **Archivos:** `public/index.html` es la app completa. `migracion.sql` es el SQL de la Fase 1 (ya ejecutado). `index.v1.backup.html` es la versión anterior.
+- **Archivos:** `public/index.html` es la app completa. `migracion.sql` es el SQL de la Fase 1 (ya ejecutado). `index.v1.backup.html` es la versión anterior. `plazas.sql` es el SQL del límite de dispositivos (ya ejecutado). `IDEAS.md` lista el banco de ideas; las ideas se cambian en `BANK` dentro de `public/index.html`.
+- **Logo:** los originales están en `logo/` (`logo.svg`, `logo-cuadrado.svg` y `logo-sin-fondo.svg`). Los iconos publicados están en `public/`.
 - **Supabase (plan gratuito):** si se pausa, se reactiva desde el panel del proyecto con "Resume project". Si la tarea de GitHub falla, llega un correo.
 - **GitHub Actions:** GitHub desactiva las tareas programadas tras 60 días sin cambios en el repositorio. Se reactivan desde la pestaña Actions.
