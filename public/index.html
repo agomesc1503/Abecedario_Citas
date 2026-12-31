@@ -200,6 +200,7 @@ select {
   bottom: calc(18px + env(safe-area-inset-bottom, 0px));
   width: max-content; max-width: calc(100% - 32px);
   background: var(--fg); color: var(--bg); padding: 12px 16px; border-radius: 14px; font-weight: 500; font-size: 15px;
+  cursor: pointer; box-shadow: 0 6px 20px rgba(0, 0, 0, .18);
 }
 .gate { position: fixed; inset: 0; z-index: 40; background: var(--bg); overflow-y: auto;
   padding-block: 28px 40px;
@@ -310,35 +311,40 @@ select {
   var REMOTE = /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(CFG.url) && CFG.key.length > 20 && !/TU_CLAVE/.test(CFG.key);
   var RK = "abecedario-sala-v1";
   var LETTERS = Array.from("ABCDEFGHIJKLMNÑOPQRSTUVWXYZ");
-  var PLANS = [
-    "Ver el atardecer en la playa con algo para picar.",
-    "Bolera: el que pierda paga las bebidas.",
-    "Cine: elegid una peli que ninguno de los dos haya visto.",
-    "Desayuno largo en una cafetería que no conozcáis.",
-    "Escape room. A ver quién se agobia primero.",
-    "Fotomatón: una tira de fotos y paseo por un barrio nuevo.",
-    "Gelato: ruta de heladerías, un sabor nuevo en cada una.",
-    "Hornear juntos una tarta o unas galletas desde cero.",
-    "Itinerario sorpresa: cada uno prepara una parada sin contárselo al otro.",
-    "Juegos de mesa en una cafetería, con apuesta incluida.",
-    "Karaoke: cada uno canta la canción que más vergüenza le da.",
-    "Librería: cada uno elige un libro para regalar al otro.",
-    "Mercado: comprad ingredientes y cocinad la cena juntos.",
-    "Noche de estrellas: manta, termo y un sitio sin farolas.",
-    "Ñoquis caseros, con la harina por todas partes.",
-    "Observar gente desde una terraza e inventar sus historias.",
-    "Picnic con todo lo que os guste, en el sitio más bonito que encontréis.",
-    "Queso y vino en casa, con cata a ciegas.",
-    "Ruta de senderismo corta con premio al final.",
-    "Spa en casa: mascarillas, velas y masajes por turnos.",
-    "Tapeo: un bar por cada ronda y una tapa en cada uno.",
-    "Un día entero sin móviles, ni uno ni otro.",
-    "Visita a un museo o exposición que no conozcáis.",
-    "Waffles para cenar, con los toppings más disparatados.",
-    "Algo que dé un poco de miedo: tirolina, kart o rocódromo.",
-    "Yo decido hoy, tú decides la próxima vez: una cita entera la elige uno solo.",
-    "Zapateo: clase de baile juntos, sea salsa, bachata o flamenco."
+  // Banco de ideas: 8 por letra. La primera es la de siempre (la que tenían las citas antiguas).
+  var BANK = [
+    ["Atardecer: coged algo para picar y subid a un mirador o a la playa a ver cómo se pone el sol.", "Acuario: id a ver peces y elegid cada uno su favorito.", "Arcade o salón recreativo con un presupuesto cerrado de fichas.", "Autocine o cine de verano, con palomitas hechas en casa.", "Alfarería: clase de cerámica y cada uno moldea algo para el otro.", "Álbum: imprimid vuestras fotos favoritas y montadlo juntos.", "Amanecer: madrugad para ver salir el sol con un café en la mano.", "Aventura en bici: alquilad dos bicis y recorred un carril que no conozcáis."],
+    ["Bolera: el que pierda paga las bebidas.", "Brunch casero con tortitas y zumo recién exprimido.", "Barca de remos en un lago o en el parque.", "Biblioteca: elegid un libro el uno para el otro y leed un rato juntos.", "Baile en el salón con una lista de canciones vuestras.", "Bingo o noche de preguntas en un bar.", "Botánico: paseo por un jardín botánico buscando la planta más rara.", "Bocadillos y mirador: cena sencilla viendo la ciudad desde arriba."],
+    ["Cine: elegid una peli que ninguno de los dos haya visto.", "Cata de cervezas artesanas, en casa o en una cervecería.", "Clase de cocina juntos: un plato de un país que no conozcáis.", "Concierto pequeño o música en directo en un bar.", "Comedia: monólogos o micro abierto.", "Carta: escribíos una carta a mano y leedla en voz alta.", "Camping: noche de tienda de campaña, aunque sea en el salón.", "Cena a ciegas: cada uno cocina un plato sorpresa para el otro."],
+    ["Desayuno largo en una cafetería que no conozcáis.", "Deporte nuevo: pádel, escalada o patinaje, algo que ninguno haya probado.", "Documental y debate: elegid uno y comentadlo con algo para picar.", "Dibujaos: un retrato del otro en cinco minutos, sin trampas.", "Domingo de mercadillo: cada uno compra algo curioso para el otro por menos de 5 €.", "Día fuera: escapada de un día a un pueblo cercano.", "Dulces: ruta de pastelerías probando lo típico de cada una.", "Domingo de sofá de verdad: pijama, manta y nada de planes."],
+    ["Escape room. A ver quién se agobia primero.", "Exposición gratuita: buscad una en vuestra ciudad.", "Excursión a una cascada o a un río cercano.", "Estrellas fugaces: mirad cuándo es la próxima lluvia de estrellas y salid a verla.", "Experimento de cocina: la receta más rara que encontréis, salga como salga.", "Exprés: solo un café de media hora, pero sin móviles.", "Entradas de última hora: lo primero que encontréis para esta noche.", "Esquí, trineo o nieve, si os pilla cerca."],
+    ["Fotomatón: una tira de fotos y paseo por un barrio nuevo.", "Feria o parque de atracciones: la atracción más fuerte que aguantéis.", "Fondue casera de queso o de chocolate.", "Flores: id a un vivero y elegid una planta para cuidar juntos.", "Futbolín, billar o dardos en un bar.", "Fotos de carrete: comprad una cámara desechable y gastadla en un día.", "Fiesta temática en casa para dos, con disfraz incluido.", "Faro o mirador: buscad el más cercano y subid."],
+    ["Gelato: ruta de heladerías, un sabor nuevo en cada una.", "Granja o centro de animales: cabras, caballos, lo que haya.", "Gymkana: uno prepara pistas por la ciudad y el otro las resuelve.", "Gastronomía de otro país: un restaurante de una cocina que no hayáis probado.", "Grafitis: ruta buscando murales y arte urbano.", "Golf o minigolf: el que pierda invita al postre.", "Guerra de almohadas y fuerte de mantas en el salón.", "Globos: id a ver despegar globos aerostáticos, o subid si es un día especial."],
+    ["Hornear juntos una tarta o unas galletas desde cero.", "Helados caseros con el ingrediente más raro que se os ocurra.", "Hamburguesería: buscad la mejor valorada de la zona y puntuadla.", "Huerto: plantad algo juntos, aunque sea en una maceta.", "Historias: contaos anécdotas de cuando erais pequeños que el otro no conozca.", "Hotel o casa rural una noche, aunque esté cerca.", "Hípica: paseo a caballo.", "Hoguera o barbacoa donde esté permitido."],
+    ["Itinerario sorpresa: cada uno prepara una parada sin contárselo al otro.", "Improvisación: clase de prueba de teatro o de impro.", "Isla o cala poco conocida: buscadla en el mapa e id.", "Interiores: id a una tienda de muebles y diseñad vuestra casa soñada.", "Intercambio de listas: cada uno hace una lista de canciones para el otro y la escucháis paseando.", "Idioma: aprended diez frases de un idioma nuevo y pedid algo con ellas.", "Iglesia, castillo o monumento: haced de turistas en vuestra propia ciudad.", "Instantáneas: reto de veinte fotos bonitas en una hora."],
+    ["Juegos de mesa en una cafetería, con apuesta incluida.", "Jardín bonito o parque nuevo, con merienda.", "Jacuzzi o baños termales.", "Jam: tocad o cantad algo juntos, aunque sea con el móvil.", "Juego de misterio para dos: resolved un asesinato de mentira.", "Jornada de voluntariado: protectora de animales, banco de alimentos…", "Jamón y vino: tabla en un bar con encanto.", "Juegos de la infancia: columpios, cartas o lo que os traiga recuerdos."],
+    ["Karaoke: cada uno canta la canción que más vergüenza le da.", "Kayak o paddle surf en la playa o en un embalse.", "Karts: carrera, y el que pierda conduce a la vuelta.", "Kebab a medianoche después de salir.", "Kilómetros: andad diez mil pasos por una zona nueva.", "Kit de manualidades: comprad uno y montadlo juntos.", "Kamishibai: leeos un cuento en voz alta, con voces.", "Kimchi, ramen o bibimbap: cena coreana o japonesa."],
+    ["Librería: cada uno elige un libro para regalar al otro.", "Lago o embalse: paseo y piedras rebotando en el agua.", "Láser tag o paintball.", "Lista de deseos: escribid juntos veinte cosas que queréis hacer.", "Lasaña casera desde la masa.", "Luces: festival de luces o luces de Navidad.", "Ludoteca para adultos o bar de videojuegos antiguos.", "Lectura en el parque: cada uno su libro y una manta."],
+    ["Mercado: comprad ingredientes y cocinad la cena juntos.", "Museo de noche o en su día gratis.", "Masajes por turnos, con aceite y velas.", "Maratón de pelis de una saga o de un mismo tema.", "Mirador al atardecer con un termo de chocolate.", "Mini viaje en tren a una ciudad cercana.", "Mercadillo de segunda mano: vestíos el uno al otro con 10 €.", "Musical o teatro."],
+    ["Noche de estrellas: manta, termo y un sitio sin farolas.", "Natación: piscina o baño en la playa.", "Nachos y un videojuego en equipo.", "Naturaleza: ruta por la sierra o la montaña.", "Nostalgia: ved la peli favorita de vuestra infancia.", "Nuevo barrio: perdeos sin mapa por uno que no conozcáis.", "Naipes: noche de cartas con apuesta.", "Novios otra vez: repetid vuestra primera cita."],
+    ["Ñoquis caseros, con la harina por todas partes.", "Ñam: ruta de comida callejera.", "Ñandú y compañía: zoo o centro de fauna.", "Ñoño total: cita cursi de película, con flores y velas.", "Ñaque: teatro de calle o en una sala pequeña.", "Ñora: cocinad un plato típico de Murcia.", "Ñapa: arreglad juntos eso de casa que lleva tiempo roto, y premio al terminar.", "Ñam ñam: menú del día en un sitio al que nunca hayáis ido."],
+    ["Observar gente desde una terraza e inventar sus historias.", "Olimpiadas caseras: pruebas tontas y medallas de chocolate.", "Ópera o concierto de música clásica.", "Orilla del río: paseo y merienda.", "Origami: aprended a hacer figuras y regalaos una.", "Oktoberfest o fiesta popular de vuestra zona.", "Oasis urbano: azotea o terraza con vistas.", "Ostras o marisco: un capricho en una marisquería."],
+    ["Picnic con todo lo que os guste, en el sitio más bonito que encontréis.", "Patinaje sobre hielo o sobre ruedas.", "Pizza casera, cada uno con sus ingredientes.", "Pintura: taller de pintar con vino.", "Planetario.", "Puzle de quinientas piezas con música de fondo.", "Paseo nocturno sin rumbo, con helado.", "Podcast: grabad un episodio contando vuestra historia."],
+    ["Queso y vino en casa, con cata a ciegas.", "Quedada de pijama: peli, mantas y desayuno en la cama.", "Quiz: noche de preguntas en un bar.", "Quesadillas y margaritas: noche mexicana en casa.", "Quinta o bodega: visita con cata.", "Quemad calorías: clase de zumba o de spinning juntos.", "Quiosco: comprad cómics o revistas y leedlos en un café.", "Quiniela de planes: cada número del dado es un plan; tiradlo y a la calle."],
+    ["Ruta de senderismo corta con premio al final.", "Rocódromo: escalada de iniciación.", "Rastro o mercadillo de antigüedades.", "Retos: lista de diez retos tontos para cumplir en una tarde.", "Rafting o barranquismo.", "Ramen casero o en un restaurante japonés.", "Recuerdos: haced una caja con cosas de vuestra relación.", "Restaurante sorpresa: el mejor menú del día de la zona según las reseñas."],
+    ["Spa en casa: mascarillas, velas y masajes por turnos.", "Sushi casero.", "Salsa o bachata: clase de prueba.", "Senderismo nocturno con linternas.", "Segunda mano: tienda de ropa antigua y un conjunto para el otro.", "Sesión de fotos con temporizador en un sitio bonito.", "Sorpresa total: uno organiza todo sin contarle nada al otro.", "Sidrería: cena típica escanciando sidra."],
+    ["Tapeo: un bar por cada ronda y una tapa en cada uno.", "Teatro: lo que haya esta semana.", "Tirolina o parque de aventuras en los árboles.", "Taller de velas o de jabones.", "Tren turístico o funicular.", "Torneo de videojuegos a tres partidas.", "Tour a pie gratuito por vuestra ciudad.", "Tetería o café de especialidad."],
+    ["Ultradesconexión: un día entero sin móviles, ni uno ni otro.", "Universidad: charla o conferencia gratis sobre algo raro.", "Ukelele: aprended juntos una canción.", "Último plan del mes: repetid el que más os gustó.", "Uvas y vino: visita a un viñedo.", "Underground: bar o concierto alternativo.", "Ubicación al azar: abrid el mapa, señalad un sitio cercano e id.", "Urbanitas de vacaciones: una noche de hotel en vuestra propia ciudad."],
+    ["Visita a un museo o exposición que no conozcáis.", "Velas y vino: cena bonita en casa.", "Viaje de fin de semana a una ciudad nueva.", "Voluntariado juntos una mañana.", "Vídeo: grabad un videoclip casero de vuestra canción.", "Velero o barco: paseo por el agua.", "Vinilos: tienda de discos y elegid uno para el otro.", "Verbena o fiesta de barrio."],
+    ["Waffles para cenar, con los toppings más disparatados.", "Wellness: yoga en pareja.", "Wok: cena asiática casera.", "Walking tour con audioguía.", "Wii o consola antigua: tarde de juegos de siempre.", "Western: maratón de pelis del oeste.", "Wifi apagado: tarde de juegos sin pantallas.", "Windsurf o vela de iniciación."],
+    ["Xtremo: algo que dé un poco de miedo, como tirolina, karts o rocódromo.", "Xtremo nivel dos: puenting o túnel de viento.", "Xocolata: ruta de chocolate con churros.", "Xmas: mercadillo navideño o decorad juntos la casa.", "Xenofilia: cena de un país del que no sepáis nada.", "Xilografía o taller de grabado: haced una lámina cada uno.", "X en el mapa: búsqueda del tesoro con pistas.", "Xilófono o batería: clase de prueba de un instrumento."],
+    ["Yo decido hoy, tú decides la próxima vez: una cita entera la elige uno solo.", "Yoga en pareja en el parque.", "Yincana: carrera de pruebas por la ciudad.", "Yogur helado y paseo.", "Yacimiento o ruinas romanas.", "Yakisoba casera: noche de cocina japonesa.", "Ya era hora: haced ese plan que siempre dejáis para otro día.", "Yo invito, tú eliges: uno paga y el otro decide el sitio."],
+    ["Zapateo: clase de baile juntos, sea salsa, bachata o flamenco.", "Zoo o acuario.", "Zumba juntos.", "Zumos y desayuno saludable en una terraza.", "Zona nueva: id a un pueblo donde nunca hayáis estado.", "Zarzuela o teatro clásico.", "Zapatillas: ruta andando o corriendo y desayuno después.", "Zen: tarde de baño, velas y té."]
   ];
+  var PLANS = BANK.map(function (a) { return a[0]; });
+  // Textos antiguos de ideas que se han reescrito: las citas ya hechas con ellos cuentan como la nueva.
+  var RENAMED = {"Ver el atardecer en la playa con algo para picar.": "Atardecer: coged algo para picar y subid a un mirador o a la playa a ver cómo se pone el sol.", "Algo que dé un poco de miedo: tirolina, kart o rocódromo.": "Xtremo: algo que dé un poco de miedo, como tirolina, karts o rocódromo.", "Un día entero sin móviles, ni uno ni otro.": "Ultradesconexión: un día entero sin móviles, ni uno ni otro."};
+  function ideaText(t) { return RENAMED[t] || t; }
   var CHECK = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   var XICON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   var CAM = '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.2l1.3-2h6l1.3 2h1.2A2.5 2.5 0 0 1 20 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5z"/><circle cx="12" cy="13" r="3.6"/></svg>';
@@ -373,13 +379,50 @@ select {
     return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, function (c) { var r = Math.random() * 16 | 0; return (c === "x" ? r : (r & 3 | 8)).toString(16); });
   }
   function todayStr() { var d = new Date(); var m = String(d.getMonth() + 1).padStart(2, "0"); var n = String(d.getDate()).padStart(2, "0"); return d.getFullYear() + "-" + m + "-" + n; }
+  // Avisos: duran según lo largo que sea el texto (entre 2 y 3,5 s) y se quitan al tocarlos.
   function toast(msg) {
     var t = $("#toast"); t.textContent = msg; t.hidden = false;
-    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.hidden = true; }, 4200);
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.hidden = true; }, Math.min(3500, 1600 + 25 * msg.length));
+  }
+  // iOS ignora overflow:hidden en el body: se fija el body en su sitio y se devuelve al cerrar.
+  var lockY = 0, locked = false;
+  function lockBody(on) {
+    var b = document.body.style;
+    if (on && !locked) {
+      lockY = window.scrollY || 0; locked = true;
+      b.position = "fixed"; b.top = -lockY + "px"; b.left = "0"; b.right = "0"; b.overflow = "hidden";
+    } else if (!on && locked) {
+      locked = false;
+      b.position = ""; b.top = ""; b.left = ""; b.right = ""; b.overflow = "";
+      window.scrollTo(0, lockY);
+    }
   }
 
+
   /* ---------- lectura del modelo ---------- */
-  function ideasOf(i) { var a = cfg.ideas[i]; return a && a.length ? a : [PLANS[i]]; }
+  // Todas las ideas de una letra: las vuestras si las habéis editado, si no las 8 del banco.
+  function ideasOf(i) { var a = cfg.ideas[i]; return a && a.length ? a : BANK[i]; }
+  // Las que se ofrecen al hacer la letra: primero las que aún no habéis hecho nunca con esa letra
+  // (si ya las habéis hecho todas, vuelven todas). Se enseñan 3; cada rosco empieza por un grupo
+  // distinto, igual en los dos móviles, y «Otras ideas» pasa al siguiente.
+  var SHOW = 3, shift = 0;
+  function offerIdeas(i) {
+    var all = ideasOf(i), used = {};
+    entries.forEach(function (e) { if (e.letter === i && e.idea) used[ideaText(e.idea).trim().toLowerCase()] = 1; });
+    var fresh = all.filter(function (t) { return !used[t.trim().toLowerCase()]; });
+    if (!fresh.length) fresh = all.slice();
+    if (fresh.length <= SHOW) return fresh;
+    var seed = prefs.mode === "rosco" ? (prefs.rosco || 1) - 1 : countOf(i);
+    var start = ((seed + shift) * SHOW) % fresh.length, out = [];
+    for (var k = 0; k < SHOW; k++) out.push(fresh[(start + k) % fresh.length]);
+    return out;
+  }
+  function moreIdeas(i) {
+    var all = ideasOf(i), used = {};
+    entries.forEach(function (e) { if (e.letter === i && e.idea) used[ideaText(e.idea).trim().toLowerCase()] = 1; });
+    var n = all.filter(function (t) { return !used[t.trim().toLowerCase()]; }).length || all.length;
+    return n > SHOW;
+  }
   function roscoList() {
     var s = {};
     Object.keys(cfg.roscos).forEach(function (k) { s[k] = 1; });
@@ -426,7 +469,7 @@ select {
     var es = [], ideas = {}, now = new Date().toISOString();
     list.forEach(function (x) {
       if (x.letter < 0 || x.letter >= LETTERS.length) return;
-      if (x.plan && x.plan !== PLANS[x.letter]) ideas[x.letter] = [x.plan];
+      if (x.plan && ideaText(x.plan) !== PLANS[x.letter]) ideas[x.letter] = [x.plan];
       if (x.done) es.push({ id: uid(), rosco: 1, letter: x.letter, idea: x.plan || PLANS[x.letter], doneAt: x.done_at || todayStr(), note: x.note || "", photo: x.photo || "", created: now });
     });
     return { entries: es, cfg: { roscos: { "1": "Rosco 1" }, ideas: ideas } };
@@ -593,7 +636,7 @@ select {
   function addEntry(i) {
     var rosco = prefs.mode === "rosco" ? prefs.rosco : null;
     if (rosco != null && entryIn(i, rosco)) return;
-    var ideas = ideasOf(i);
+    var ideas = offerIdeas(i);
     var e = { id: uid(), rosco: rosco, letter: i, idea: ideas[Math.min(pick, ideas.length - 1)] || ideas[0], doneAt: todayStr(), note: "", photo: "", created: new Date().toISOString() };
     entries.push(e); persistEntry(e);
     renderAll(); renderSheet();
@@ -612,8 +655,8 @@ select {
     persistEntry(en); renderAll(); renderSheet();
   }
   function saveLetterIdeas(i, lines) {
-    if (!lines.length || (lines.length === 1 && lines[0] === PLANS[i])) delete cfg.ideas[i]; else cfg.ideas[i] = lines;
-    pick = 0; persistCfg();
+    if (!lines.length || (lines.length === 1 && lines[0] === PLANS[i]) || lines.join("\n") === BANK[i].join("\n")) delete cfg.ideas[i]; else cfg.ideas[i] = lines;
+    pick = 0; shift = 0; persistCfg();
   }
   function parseLines(s) { return String(s || "").split("\n").map(function (x) { return x.trim(); }).filter(Boolean); }
   function archiveRosco(n, on) {
@@ -707,22 +750,23 @@ select {
   }
 
   function ideasBlock(i) {
-    var ideas = ideasOf(i), l = LETTERS[i], h = "";
+    var ideas = editing ? ideasOf(i) : offerIdeas(i), l = LETTERS[i], h = "";
     if (editing) {
       return '<label class="lab" for="ideasEdit">Ideas de la letra ' + l + ' (una por línea)</label><textarea id="ideasEdit" rows="5">' + esc(ideas.join("\n")) + '</textarea>' +
         '<div class="row"><button class="btn primary" data-act="saveIdeas" type="button">Guardar ideas</button><button class="btn ghost" data-act="cancelIdeas" type="button">Cancelar</button>' +
-        (cfg.ideas[i] ? '<button class="btn link" data-act="resetIdeas" type="button">Volver al original</button>' : "") + "</div>";
+        (cfg.ideas[i] ? '<button class="btn link" data-act="resetIdeas" type="button">Volver a las de la app</button>' : "") + "</div>";
     }
     if (ideas.length === 1) h += '<h2 class="plan">' + esc(ideas[0]) + "</h2>";
     else {
       h += '<span class="lab">Elegid una idea</span><div class="ideas" role="group" aria-label="Ideas de la letra ' + l + '">' +
         ideas.map(function (t, k) { return '<button type="button" class="idea" data-act="pick" data-k="' + k + '" aria-pressed="' + (k === pick) + '">' + esc(t) + "</button>"; }).join("") + "</div>";
     }
-    return h + '<button class="btn link" data-act="editIdeas" type="button">Editar ideas</button>';
+    return h + '<div class="row" style="margin-top:6px">' + (moreIdeas(i) ? '<button class="btn link" data-act="moreIdeas" type="button">Otras ideas</button>' : "") +
+      '<button class="btn link" data-act="editIdeas" type="button">Editar ideas</button></div>';
   }
 
   function entryHtml(e, solo) {
-    var id = esc(e.id), l = LETTERS[e.letter], idea = e.idea || ideasOf(e.letter)[0];
+    var id = esc(e.id), l = LETTERS[e.letter], idea = ideaText(e.idea) || ideasOf(e.letter)[0];
     var h = '<div class="entry' + (solo ? " solo" : "") + '">';
     if (solo) h += '<h2 class="plan">' + esc(idea) + "</h2>";
     else h += '<div class="ehead">' + esc(idea) + '</div><span class="chip">' + (e.rosco != null ? esc(roscoName(e.rosco)) : "Suelta") + "</span>";
@@ -813,10 +857,10 @@ select {
 
   function ideasAllHtml() {
     var h = '<div class="shead"><h2 class="plan" style="margin:6px 0 0">Ideas de las letras</h2><button class="x" data-act="close" type="button" aria-label="Cerrar">' + XICON + "</button></div>";
-    h += '<p class="hint">Una idea por línea. Si ponéis varias, al hacer la letra podréis elegir. Dejadla vacía para volver a la original.</p>';
+    h += '<p class="hint">Una idea por línea. Al hacer una letra os saldrán 3 para elegir, primero las que todavía no hayáis hecho. Dejadla vacía para volver a las de la app.</p>';
     h += LETTERS.map(function (l, i) {
-      var v = cfg.ideas[i] ? cfg.ideas[i].join("\n") : PLANS[i];
-      return '<label class="lab" for="ide-' + i + '">' + l + '</label><textarea id="ide-' + i + '" data-i="' + i + '" rows="2">' + esc(v) + "</textarea>";
+      var v = ideasOf(i).join("\n");
+      return '<label class="lab" for="ide-' + i + '">' + l + '</label><textarea id="ide-' + i + '" data-i="' + i + '" rows="5">' + esc(v) + "</textarea>";
     }).join("");
     h += '<div class="row" style="margin-top:18px"><button class="btn primary" data-act="saveAll" type="button">Guardar</button><button class="btn ghost" data-act="backOpts" type="button">Volver</button></div>';
     return h;
@@ -840,17 +884,18 @@ select {
 
   function showSheet(mode) {
     lastFocus = document.activeElement; sheetMode = mode; editing = false; arm = "";
-    scrimEl.hidden = false; document.body.style.overflow = "hidden";
+    scrimEl.hidden = false; lockBody(true);
     renderSheet(); sheetEl.scrollTop = 0;
     var c = sheetEl.querySelector('[data-act="close"]'); if (c) c.focus();
   }
   function openSheet(i, rnd) {
     openIdx = i; wasRandom = !!rnd;
-    pick = rnd ? Math.floor(Math.random() * ideasOf(i).length) : 0;
+    shift = rnd ? Math.floor(Math.random() * 3) : 0;
+    pick = rnd ? Math.floor(Math.random() * offerIdeas(i).length) : 0;
     showSheet("letter");
   }
   function closeSheet() {
-    sheetMode = ""; openIdx = null; editing = false; arm = ""; scrimEl.hidden = true; document.body.style.overflow = "";
+    sheetMode = ""; openIdx = null; editing = false; arm = ""; scrimEl.hidden = true; lockBody(false);
     if (lastFocus && lastFocus.focus) lastFocus.focus();
   }
 
@@ -916,6 +961,7 @@ select {
       case "close": closeSheet(); break;
       case "done": addEntry(openIdx); break;
       case "pick": pick = +b.getAttribute("data-k"); renderSheet(); break;
+      case "moreIdeas": shift++; pick = 0; renderSheet(); break;
       case "editIdeas": editing = true; renderSheet(); f = $("#ideasEdit"); if (f) f.focus(); break;
       case "cancelIdeas": editing = false; renderSheet(); break;
       case "saveIdeas": editing = false; saveLetterIdeas(openIdx, parseLines($("#ideasEdit").value)); renderSheet(); break;
@@ -1002,14 +1048,14 @@ select {
     });
   }
   function showGate() {
-    $("#gate").hidden = false; $("#room").hidden = true; document.body.style.overflow = "hidden";
+    $("#gate").hidden = false; $("#room").hidden = true; lockBody(true);
     var f = $("#gname"); if (f) f.focus();
   }
   function startRoom(id, label, pass) {
     roomId = id; roomLabel = label; roomPass = pass || ""; showPass = false; entries = []; cfg = defCfg(); lastSnap = ""; syncState = "loading"; migTried = false; writing = {};
     seat = "pending"; members = []; joining = null;
     ensureRosco();
-    $("#gate").hidden = true; document.body.style.overflow = "";
+    $("#gate").hidden = true; lockBody(false);
     $("#room").hidden = false; $("#roomName").textContent = label;
     renderAll();
     load();
@@ -1073,6 +1119,7 @@ select {
     navigator.share({ text: shareText() }).catch(function () {});
   });
   $("#leave").addEventListener("click", function () { leaveRoom(); });
+  $("#toast").addEventListener("click", function () { clearTimeout(toastTimer); $("#toast").hidden = true; });
   document.addEventListener("visibilitychange", function () { if (!document.hidden) load(); });
 
   function init() {
