@@ -160,6 +160,10 @@ textarea, input[type="date"], input[type="text"], input[type="password"] {
   border: 1.5px solid var(--line-strong); border-radius: 12px; padding: 12px; min-height: 48px;
 }
 textarea { resize: vertical; }
+/* iOS dibuja la fecha centrada y más ancha que su caja: se iguala al resto de campos. */
+input[type="date"] { -webkit-appearance: none; appearance: none; display: block; min-width: 0; max-width: 100%; text-align: left; line-height: 22px; }
+input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
+input[type="date"]::-webkit-calendar-picker-indicator { opacity: .7; cursor: pointer; }
 select {
   font: 600 16px var(--font-body); color: var(--fg); background: var(--field);
   border: 1.5px solid var(--line-strong); border-radius: 12px; padding: 0 12px; min-height: 48px; max-width: 100%;
@@ -175,11 +179,15 @@ select {
 .rn { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
 .rn input { flex: 1; min-width: 0; }
 .rn small { color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* Sin foto: un hueco compacto para añadirla. Con foto: la foto manda, en 4:3. */
 .photo {
-  display: grid; place-items: center; align-content: center; gap: 8px; width: 100%; aspect-ratio: 4 / 3; max-width: 100%;
-  border: 2px dashed var(--line-strong); border-radius: 18px; color: var(--muted); font-weight: 600; cursor: pointer;
-  overflow: hidden; position: relative; text-align: center;
+  display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; max-width: 100%; min-height: 96px;
+  border: 1.5px dashed var(--line-strong); border-radius: 16px; background: var(--tile); color: var(--muted); font-weight: 600; cursor: pointer;
+  overflow: hidden; position: relative; text-align: center; padding: 16px;
 }
+.photo svg { width: 24px; height: 24px; flex: none; }
+.photo.has { display: block; aspect-ratio: 4 / 3; min-height: 0; padding: 0; border: 0; background: none; cursor: default; }
+@media (hover: hover) { .photo:not(.has):hover { border-color: var(--accent-ink); color: var(--fg); } }
 .photo:focus-within { outline: 3px solid var(--accent-ink); outline-offset: 2px; }
 .photo.has { border: 0; cursor: default; }
 .photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
