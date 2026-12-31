@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Logo ABC: más ideas</title>
+<style>
+  body { margin: 0; padding: 28px; background: #EDE6E1; font: 500 14px/1.4 system-ui, sans-serif; color: #3B2527; }
+  h1 { font-size: 20px; margin: 0 0 18px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 250px); gap: 26px 30px; }
+  figure { margin: 0; display: grid; gap: 8px; }
+  figcaption b { display: block; font-size: 15px; }
+  .small { display: flex; gap: 8px; align-items: end; margin-top: 2px; }
+  svg { display: block; }
+</style>
+</head>
+<body>
+<h1>Logo ABC: seis ideas distintas</h1>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <!-- Letras de trazo en una caja de 100×100 -->
+    <path id="lA" d="M14 92 L50 10 L86 92 M29 62 L71 62"/>
+    <path id="lAnobar" d="M14 92 L50 10 L86 92"/>
+    <path id="lB" d="M24 12 V90 M24 12 H54 C76 12 80 48 54 50 H24 M24 50 H58 C86 50 86 90 58 90 H24"/>
+    <path id="lC" d="M84 28 C74 12 62 9 50 9 C24 9 12 28 12 50 C12 72 24 91 50 91 C62 91 74 88 84 72"/>
+    <path id="heart" d="M0 6 C0 -2 10 -4 12 3 C14 -4 24 -2 24 6 C24 14 12 20 12 22 C12 20 0 14 0 6Z"/>
+    <path id="star" d="M0 -16 l5 11 11 5 -11 5 -5 11 -5 -11 -11 -5 11 -5z"/>
+    <filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#3B2527" flood-opacity=".22"/></filter>
+  </defs>
+</svg>
+
+<div class="grid">
+
+  <!-- 1. Imanes de nevera: fichas que se han caído -->
+  <figure>
+    <svg class="logo" viewBox="0 0 512 512" width="250" height="250">
+      <rect width="512" height="512" rx="112" fill="#FBF5F1"/>
+      <g filter="url(#sh)">
+        <g transform="translate(70 70) rotate(-12 90 90)"><rect width="180" height="180" rx="40" fill="#EF9895"/>
+          <use href="#lA" transform="translate(30 30) scale(1.2)" fill="none" stroke="#3B2527" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/></g>
+        <g transform="translate(272 128) rotate(14 80 80)"><rect width="160" height="160" rx="36" fill="#F8D27E"/>
+          <use href="#lB" transform="translate(28 28) scale(1.04)" fill="none" stroke="#3B2527" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/></g>
+        <g transform="translate(150 282) rotate(-5 85 85)"><rect width="170" height="170" rx="38" fill="#3B2527"/>
+          <use href="#lC" transform="translate(30 30) scale(1.1)" fill="none" stroke="#FBF5F1" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/></g>
+      </g>
+    </svg>
+    <figcaption><b>1 · Imanes de nevera</b>Tres fichas de colores que se han caído cada una a su manera.</figcaption>
+  </figure>
+
+  <!-- 2. Pegatinas: borde blanco y superpuestas -->
+  <figure>
+    <svg class="logo" viewBox="0 0 512 512" width="250" height="250">
+      <rect width="512" height="512" rx="112" fill="#EF9895"/>
+      <g fill="none" stroke-linecap="round" stroke-linejoin="round" filter="url(#sh)">
+        <g transform="translate(48 40) rotate(-16 50 50) scale(2.15)"><use href="#lA" stroke="#FFFCFA" stroke-width="30"/><use href="#lA" stroke="#3B2527" stroke-width="15"/></g>
+        <g transform="translate(270 150) rotate(20 50 50) scale(1.8)"><use href="#lB" stroke="#FFFCFA" stroke-width="32"/><use href="#lB" stroke="#B5424A" stroke-width="16"/></g>
+        <g transform="translate(118 278) rotate(-9 50 50) scale(1.8)"><use href="#lC" stroke="#FFFCFA" stroke-width="32"/><use href="#lC" stroke="#E9A82C" stroke-width="16"/></g>
+      </g>
+    </svg>
+    <figcaption><b>2 · Pegatinas</b>Letras con borde blanco, pegadas unas encima de otras de cualquier manera.</figcaption>
+  </figure>
+
+  <!-- 3. Torre de cubos de juguete a punto de caerse -->
+  <figure>
+    <svg class="logo" viewBox="0 0 512 512" width="250" height="250">
+      <rect width="512" height="512" rx="112" fill="#FBF5F1"/>
+      <g stroke-linecap="round" stroke-linejoin="round">
+        <g transform="translate(150 316) rotate(-3 75 75)"><rect width="150" height="150" rx="22" fill="#B5424A"/>
+          <use href="#lC" transform="translate(28 28) scale(.94)" fill="none" stroke="#FFFCFA" stroke-width="16"/></g>
+        <g transform="translate(196 176) rotate(9 70 70)"><rect width="140" height="140" rx="22" fill="#F8D27E"/>
+          <use href="#lB" transform="translate(24 24) scale(.92)" fill="none" stroke="#3B2527" stroke-width="17"/></g>
+        <g transform="translate(150 44) rotate(-14 66 66)"><rect width="132" height="132" rx="22" fill="#EF9895"/>
+          <use href="#lA" transform="translate(22 22) scale(.88)" fill="none" stroke="#3B2527" stroke-width="17"/></g>
+      </g>
+      <g stroke="#3B2527" stroke-width="7" stroke-linecap="round" opacity=".55"><path d="M324 70 q16 -6 28 4"/><path d="M332 100 q14 -2 22 8"/></g>
+    </svg>
+    <figcaption><b>3 · Torre de cubos</b>Los cubos de cuando éramos pequeños, apilados y a punto de caerse.</figcaption>
+  </figure>
+
+  <!-- 4. La A con un corazón: el guiño a la pareja -->
+  <figure>
+    <svg class="logo" viewBox="0 0 512 512" width="250" height="250">
+      <rect width="512" height="512" rx="112" fill="#FBF5F1"/>
+      <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="16">
+        <g transform="translate(58 52) rotate(-15 50 50) scale(1.8)"><use href="#lAnobar" stroke="#3B2527" stroke-width="16"/><use href="#heart" transform="translate(33 47) scale(1.4)" fill="#E2545C" stroke="none"/></g>
+        <use href="#lB" transform="translate(300 170) rotate(17 50 50) scale(1.5)" stroke="#3B2527"/>
+        <use href="#lC" transform="translate(130 300) rotate(-10 50 50) scale(1.5)" stroke="#3B2527"/>
+      </g>
+    </svg>
+    <figcaption><b>4 · A con corazón</b>Todo en una tinta y un único toque de color: la raya de la A es un corazón.</figcaption>
+  </figure>
+
+  <!-- 5. Letras saltando: rebotan con estelas de movimiento -->
+  <figure>
+    <svg class="logo" viewBox="0 0 512 512" width="250" height="250">
+      <rect width="512" height="512" rx="112" fill="#3B2527"/>
+      <path d="M60 420 Q150 120 250 300 T450 200" fill="none" stroke="#FFFCFA" stroke-width="5" stroke-dasharray="2 18" stroke-linecap="round" opacity=".5"/>
+      <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="17">
+        <use href="#lA" transform="translate(70 70) rotate(-22 50 50) scale(1.35)" stroke="#EF9895"/>
+        <use href="#lB" transform="translate(196 196) rotate(12 50 50) scale(1.3)" stroke="#F8D27E"/>
+        <use href="#lC" transform="translate(326 96) rotate(28 50 50) scale(1.3)" stroke="#FFFCFA"/>
+      </g>
+      <g stroke="#EF9895" stroke-width="8" stroke-linecap="round"><path d="M54 236 h34"/><path d="M42 262 h26"/></g>
+      <g stroke="#F8D27E" stroke-width="8" stroke-linecap="round"><path d="M176 370 h30"/><path d="M190 396 h20"/></g>
+    </svg>
+    <figcaption><b>5 · Letras saltando</b>Cada letra en pleno salto, con su estela, sobre fondo oscuro.</figcaption>
+  </figure>
+
+  <!-- 6. Ruta de cita: las letras como paradas de un camino -->
+  <figure>
+    <svg class="logo" viewBox="0 0 512 512" width="250" height="250">
+      <rect width="512" height="512" rx="112" fill="#F8D27E"/>
+      <path d="M186 150 Q282 140 318 222 M352 330 Q336 398 232 404 M222 452 Q320 482 380 430" fill="none" stroke="#3B2527" stroke-width="7" stroke-dasharray="1 16" stroke-linecap="round"/>
+      <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="17">
+        <use href="#lA" transform="translate(50 54) rotate(-14 50 50) scale(1.3)" stroke="#B5424A"/>
+        <use href="#lB" transform="translate(318 168) rotate(14 50 50) scale(1.25)" stroke="#3B2527"/>
+        <use href="#lC" transform="translate(84 318) rotate(-8 50 50) scale(1.25)" stroke="#B5424A"/>
+      </g>
+      <use href="#heart" transform="translate(388 372) rotate(10) scale(2.7)" fill="#B5424A"/>
+    </svg>
+    <figcaption><b>6 · Ruta de cita</b>Un camino de puntos que va de letra en letra y acaba en un corazón.</figcaption>
+  </figure>
+</div>
+
+<h1 style="margin-top:26px">En tamaño icono (60 y 32 px)</h1>
+<div class="small" id="small"></div>
+<script>
+  document.querySelectorAll("svg.logo").forEach(function (svg) {
+    [60, 32].forEach(function (s) { var c = svg.cloneNode(true); c.setAttribute("width", s); c.setAttribute("height", s); document.getElementById("small").appendChild(c); });
+    var g = document.createElement("span"); g.style.width = "16px"; document.getElementById("small").appendChild(g);
+  });
+</script>
+</body>
+</html>

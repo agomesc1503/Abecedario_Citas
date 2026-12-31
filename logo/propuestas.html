@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Logo ABC: propuestas</title>
+<style>
+  body { margin: 0; padding: 32px; background: #EDE6E1; font: 500 15px/1.4 system-ui, sans-serif; color: #3B2527; }
+  h1 { font-size: 20px; margin: 0 0 20px; }
+  .row { display: flex; gap: 36px; flex-wrap: wrap; }
+  figure { margin: 0; display: grid; gap: 12px; justify-items: start; }
+  figcaption b { display: block; font-size: 16px; }
+  .small { display: flex; gap: 14px; align-items: end; }
+  svg { display: block; }
+</style>
+</head>
+<body>
+<h1>Logo ABC: tres propuestas</h1>
+
+<!-- Letras dibujadas a mano alzada con trazo grueso redondeado, para que se lean "de rotulador" y no de ordenador. -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <path id="lA" d="M14 92 L50 10 L86 92 M29 62 L71 62"/>
+    <path id="lB" d="M24 12 V90 M24 12 H54 C76 12 80 48 54 50 H24 M24 50 H58 C86 50 86 90 58 90 H24"/>
+    <path id="lC" d="M84 28 C74 12 62 9 50 9 C24 9 12 28 12 50 C12 72 24 91 50 91 C62 91 74 88 84 72"/>
+  </defs>
+</svg>
+
+<div class="row">
+
+  <!-- 1. Crema: el aspecto de la app en claro -->
+  <figure>
+    <svg id="o1" viewBox="0 0 512 512" width="300" height="300" aria-label="Logo opción 1">
+      <rect width="512" height="512" rx="112" fill="#FBF5F1"/>
+      <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <use href="#lA" transform="translate(56 48) rotate(-15 50 50) scale(1.75)" stroke="#B5424A" stroke-width="15"/>
+        <use href="#lB" transform="translate(304 176) rotate(17 50 50) scale(1.5)" stroke="#EF9895" stroke-width="17"/>
+        <use href="#lC" transform="translate(132 300) rotate(-10 50 50) scale(1.5)" stroke="#3B2527" stroke-width="17"/>
+      </g>
+      <g fill="#F8D27E">
+        <path d="M418 92 l9 20 20 9 -20 9 -9 20 -9 -20 -20 -9 20 -9z"/>
+        <circle cx="96" cy="402" r="13"/>
+        <circle cx="430" cy="420" r="8"/>
+      </g>
+    </svg>
+    <figcaption><b>1 · Crema</b>Como la app en modo claro. Cada letra de un color y girada a su aire.</figcaption>
+  </figure>
+
+  <!-- 2. Rojo pastel de fondo -->
+  <figure>
+    <svg id="o2" viewBox="0 0 512 512" width="300" height="300" aria-label="Logo opción 2">
+      <rect width="512" height="512" rx="112" fill="#EF9895"/>
+      <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <use href="#lA" transform="translate(56 48) rotate(-15 50 50) scale(1.75)" stroke="#3B2527" stroke-width="15"/>
+        <use href="#lB" transform="translate(304 176) rotate(17 50 50) scale(1.5)" stroke="#FFFCFA" stroke-width="17"/>
+        <use href="#lC" transform="translate(132 300) rotate(-10 50 50) scale(1.5)" stroke="#F8D27E" stroke-width="17"/>
+      </g>
+      <g fill="#FFFCFA">
+        <path d="M420 86 l9 20 20 9 -20 9 -9 20 -9 -20 -20 -9 20 -9z"/>
+        <circle cx="92" cy="404" r="12"/>
+      </g>
+    </svg>
+    <figcaption><b>2 · Rojo pastel</b>Más llamativo como icono del móvil.</figcaption>
+  </figure>
+
+  <!-- 3. De noche, como el modo oscuro -->
+  <figure>
+    <svg id="o3" viewBox="0 0 512 512" width="300" height="300" aria-label="Logo opción 3">
+      <rect width="512" height="512" rx="112" fill="#1A1314"/>
+      <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <use href="#lA" transform="translate(56 48) rotate(-15 50 50) scale(1.75)" stroke="#F2A2A0" stroke-width="15"/>
+        <use href="#lB" transform="translate(304 176) rotate(17 50 50) scale(1.5)" stroke="#F8D27E" stroke-width="17"/>
+        <use href="#lC" transform="translate(132 300) rotate(-10 50 50) scale(1.5)" stroke="#F6ECE9" stroke-width="17"/>
+      </g>
+      <g fill="#F2A2A0">
+        <path d="M418 92 l9 20 20 9 -20 9 -9 20 -9 -20 -20 -9 20 -9z"/>
+        <circle cx="96" cy="402" r="13"/>
+      </g>
+    </svg>
+    <figcaption><b>3 · De noche</b>Como la app en modo oscuro.</figcaption>
+  </figure>
+</div>
+
+<h1 style="margin-top:32px">En tamaño icono</h1>
+<div class="small" id="small"></div>
+<script>
+  // Copias pequeñas para ver si se lee como icono del móvil (60 px) y como pestaña (32 y 16 px).
+  ["o1", "o2", "o3"].forEach(function (id) {
+    [60, 32, 16].forEach(function (s) {
+      var c = document.getElementById(id).cloneNode(true);
+      c.removeAttribute("id"); c.setAttribute("width", s); c.setAttribute("height", s);
+      document.getElementById("small").appendChild(c);
+    });
+    var gap = document.createElement("span"); gap.style.width = "18px";
+    document.getElementById("small").appendChild(gap);
+  });
+</script>
+</body>
+</html>

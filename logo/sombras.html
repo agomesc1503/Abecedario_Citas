@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Logo imanes: sombras</title>
+<style>
+  body { margin: 0; padding: 28px; background: #E4DDD8; font: 500 14px/1.4 system-ui, sans-serif; color: #3B2527; }
+  h1 { font-size: 20px; margin: 0 0 18px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 230px); gap: 24px 30px; }
+  figure { margin: 0; display: grid; gap: 8px; }
+  figcaption b { display: block; font-size: 15px; }
+  .home { margin-top: 10px; display: flex; gap: 18px; padding: 18px; border-radius: 22px; background: linear-gradient(160deg, #6d7fa8, #b48ba8); width: max-content; }
+</style>
+</head>
+<body>
+<h1>Fondo crema: sombras y volumen</h1>
+<div class="grid" id="grid"></div>
+<h1 style="margin-top:24px">En la pantalla de inicio de un móvil (60 px)</h1>
+<div class="home" id="home"></div>
+<script>
+  var A = "M14 92 L50 10 L86 92 M29 62 L71 62";
+  var B = "M24 12 V90 M24 12 H54 C76 12 80 48 54 50 H24 M24 50 H58 C86 50 86 90 58 90 H24";
+  var C = "M84 28 C74 12 62 9 50 9 C24 9 12 28 12 50 C12 72 24 91 50 91 C62 91 74 88 84 72";
+  // Colores de cada ficha: cara, letra y canto (el lateral más oscuro que da grosor).
+  var T = [["#EF9895", "#3B2527", "#C9716F"], ["#F8D27E", "#3B2527", "#D2A64C"], ["#3B2527", "#FBF5F1", "#1E1213"]];
+  var big = [[70, 70, 180, -12], [272, 128, 160, 14], [150, 282, 170, -5]];
+  var bigger = [[52, 58, 196, -12], [272, 116, 176, 14], [130, 282, 186, -5]];
+  var V = [
+    { n: "Como estaba", d: "Sombra suave y fichas planas.", shadow: "soft", depth: 0, pos: big },
+    { n: "Sombra marcada", d: "Más sombra: parecen despegadas del fondo.", shadow: "strong", depth: 0, pos: big },
+    { n: "Con grosor", d: "Cada ficha tiene canto, como un imán de verdad.", shadow: "soft", depth: 12, pos: big },
+    { n: "Grosor y sombra", d: "Canto, sombra marcada y un brillo arriba.", shadow: "strong", depth: 12, shine: 1, pos: big },
+    { n: "Grosor, sombra y más grandes", d: "Lo anterior con las fichas un 10 % más grandes.", shadow: "strong", depth: 12, shine: 1, pos: bigger },
+    { n: "Sombra larga", d: "Sombra plana en diagonal, más de dibujo.", shadow: "long", depth: 0, pos: big }
+  ];
+  var uidn = 0;
+  function logo(v, size) {
+    var id = "f" + (uidn++), defs = "";
+    if (v.shadow === "soft") defs += '<filter id="' + id + '" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#3B2527" flood-opacity=".22"/></filter>';
+    if (v.shadow === "strong") defs += '<filter id="' + id + '" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="4" stdDeviation="3" flood-color="#3B2527" flood-opacity=".28"/><feDropShadow dx="0" dy="18" stdDeviation="14" flood-color="#3B2527" flood-opacity=".26"/></filter>';
+    defs += '<linearGradient id="' + id + 's" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>';
+    var tiles = v.pos.map(function (p, i) {
+      var x = p[0], y = p[1], w = p[2], r = p[3], c = T[i], rx = Math.round(w * .22), d = v.depth * w / 170;
+      var g = '<g transform="translate(' + x + " " + y + ") rotate(" + r + " " + w / 2 + " " + w / 2 + ')">';
+      if (v.shadow === "long") g += '<rect x="22" y="22" width="' + w + '" height="' + w + '" rx="' + rx + '" fill="#3B2527" opacity=".13"/>';
+      if (d) g += '<rect y="' + d + '" width="' + w + '" height="' + w + '" rx="' + rx + '" fill="' + c[2] + '"/>';
+      g += '<rect width="' + w + '" height="' + w + '" rx="' + rx + '" fill="' + c[0] + '"/>';
+      if (v.shine) g += '<rect x="3" y="3" width="' + (w - 6) + '" height="' + (w - 6) + '" rx="' + (rx - 3) + '" fill="url(#' + id + 's)"/>';
+      g += '<path d="' + [A, B, C][i] + '" transform="translate(' + w * .17 + " " + w * .17 + ") scale(" + (w * .66 / 100) + ')" fill="none" stroke="' + c[1] + '" stroke-width="' + (i === 1 ? 16 : 15) + '" stroke-linecap="round" stroke-linejoin="round"/></g>';
+      return g;
+    }).join("");
+    var f = (v.shadow === "soft" || v.shadow === "strong") ? ' filter="url(#' + id + ')"' : "";
+    return '<svg viewBox="0 0 512 512" width="' + size + '" height="' + size + '"><defs>' + defs + '</defs><rect width="512" height="512" rx="112" fill="#FBF5F1"/><g' + f + ">" + tiles + "</g></svg>";
+  }
+  V.forEach(function (v, i) {
+    document.getElementById("grid").insertAdjacentHTML("beforeend", "<figure>" + logo(v, 230) + "<figcaption><b>" + (i + 1) + " · " + v.n + "</b>" + v.d + "</figcaption></figure>");
+    document.getElementById("home").insertAdjacentHTML("beforeend", logo(v, 60));
+  });
+</script>
+</body>
+</html>

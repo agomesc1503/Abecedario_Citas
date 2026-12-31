@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Logo imanes: fondos</title>
+<style>
+  body { margin: 0; padding: 28px; background: #E4DDD8; font: 500 14px/1.4 system-ui, sans-serif; color: #3B2527; }
+  h1 { font-size: 20px; margin: 0 0 18px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 230px); gap: 24px 30px; }
+  figure { margin: 0; display: grid; gap: 8px; }
+  figcaption b { display: block; font-size: 15px; }
+  .small { display: flex; gap: 8px; align-items: end; flex-wrap: wrap; }
+  .home { margin-top: 10px; display: flex; gap: 18px; padding: 18px; border-radius: 22px; background: linear-gradient(160deg, #6d7fa8, #b48ba8); width: max-content; }
+</style>
+</head>
+<body>
+<h1>Logo de imanes con distintos fondos</h1>
+<div class="grid" id="grid"></div>
+<h1 style="margin-top:24px">En la pantalla de inicio de un móvil (60 px)</h1>
+<div class="home" id="home"></div>
+<script>
+  var A = "M14 92 L50 10 L86 92 M29 62 L71 62";
+  var B = "M24 12 V90 M24 12 H54 C76 12 80 48 54 50 H24 M24 50 H58 C86 50 86 90 58 90 H24";
+  var C = "M84 28 C74 12 62 9 50 9 C24 9 12 28 12 50 C12 72 24 91 50 91 C62 91 74 88 84 72";
+  // Cada fondo lleva su combinación de fichas para que ninguna se pierda contra él.
+  var V = [
+    { n: "Crema", d: "El de ahora.", bg: "#FBF5F1", t: [["#EF9895", "#3B2527"], ["#F8D27E", "#3B2527"], ["#3B2527", "#FBF5F1"]] },
+    { n: "Marrón oscuro", d: "Como la app de noche; las fichas brillan más.", bg: "#2B1F21", t: [["#EF9895", "#3B2527"], ["#F8D27E", "#3B2527"], ["#FBF5F1", "#3B2527"]] },
+    { n: "Rojo intenso", d: "El rojo de la app; mucha fuerza en el móvil.", bg: "#B5424A", t: [["#FBF5F1", "#3B2527"], ["#F8D27E", "#3B2527"], ["#3B2527", "#FBF5F1"]] },
+    { n: "Amarillo", d: "Alegre y muy de juego.", bg: "#F8D27E", t: [["#EF9895", "#3B2527"], ["#FBF5F1", "#3B2527"], ["#3B2527", "#FBF5F1"]] },
+    { n: "Nevera", d: "Crema con un brillo suave, como la puerta de una nevera.", bg: "url(#fridge)", t: [["#EF9895", "#3B2527"], ["#F8D27E", "#3B2527"], ["#3B2527", "#FBF5F1"]] },
+    { n: "Sin fondo", d: "Solo las fichas; para la cabecera de la app.", bg: "none", t: [["#EF9895", "#3B2527"], ["#F8D27E", "#3B2527"], ["#3B2527", "#FBF5F1"]] }
+  ];
+  function logo(v, size) {
+    var tile = function (x, y, w, r, col, d, k) {
+      return '<g transform="translate(' + x + " " + y + ") rotate(" + r + " " + w / 2 + " " + w / 2 + ')"><rect width="' + w + '" height="' + w + '" rx="' + Math.round(w * .22) + '" fill="' + col[0] + '"/>' +
+        '<path d="' + d + '" transform="translate(' + w * .17 + " " + w * .17 + ") scale(" + (w * .66 / 100) + ')" fill="none" stroke="' + col[1] + '" stroke-width="' + (k || 15) + '" stroke-linecap="round" stroke-linejoin="round"/></g>';
+    };
+    return '<svg viewBox="0 0 512 512" width="' + size + '" height="' + size + '">' +
+      '<defs><filter id="sh' + size + '" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#000" flood-opacity=".22"/></filter>' +
+      '<linearGradient id="fridge" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFCFA"/><stop offset=".55" stop-color="#F4EDE8"/><stop offset="1" stop-color="#E9E0DA"/></linearGradient></defs>' +
+      (v.bg === "none" ? "" : '<rect width="512" height="512" rx="112" fill="' + v.bg + '"/>') +
+      '<g filter="url(#sh' + size + ')">' +
+      tile(70, 70, 180, -12, v.t[0], A) + tile(272, 128, 160, 14, v.t[1], B, 16) + tile(150, 282, 170, -5, v.t[2], C) +
+      "</g></svg>";
+  }
+  V.forEach(function (v, i) {
+    document.getElementById("grid").insertAdjacentHTML("beforeend", "<figure>" + logo(v, 230) + "<figcaption><b>" + String.fromCharCode(97 + i) + " · " + v.n + "</b>" + v.d + "</figcaption></figure>");
+    if (v.bg !== "none") document.getElementById("home").insertAdjacentHTML("beforeend", logo(v, 60));
+  });
+</script>
+</body>
+</html>
