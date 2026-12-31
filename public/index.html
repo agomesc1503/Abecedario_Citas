@@ -12,6 +12,8 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="Abecedario">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
@@ -94,6 +96,7 @@ h1 { font: 800 clamp(40px, 12vw, 58px)/.96 var(--font-display); letter-spacing: 
 .prog { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 8px; flex-wrap: wrap; }
 .count { font: 700 17px/1.2 var(--font-display); font-variant-numeric: tabular-nums; }
 .sync { font-size: 13px; color: var(--muted); margin: 0; text-align: right; min-width: 0; }
+.sync.off { color: var(--accent-ink); font-weight: 700; }
 .bar { display: grid; grid-template-columns: repeat(27, minmax(0, 1fr)); gap: 2px; height: 8px; }
 .bar i { background: var(--line); border-radius: 2px; }
 .bar i.on { background: var(--accent-ink); }
@@ -367,9 +370,11 @@ select {
   // "prefs" es de cada móvil: modo, rosco abierto y tema.
   var entries = [], cfg = defCfg(), prefs = { mode: "rosco", rosco: null, theme: "auto" };
   var filter = "all", sheetMode = "", openIdx = null, editing = false, wasRandom = false, pick = 0, arm = "", armTimer = null;
-  var syncState = "loading", lastFocus = null, toastTimer = null, writing = {};
+  var syncState = "loading", lastFocus = null, toastTimer = null;
   var roomPass = "", showPass = false; // la contraseña se guarda solo en este dispositivo, para poder invitar desde Opciones
-  var roomId = "", roomLabel = "", pending = 0, pollT = null, lastSnap = "", migTried = false;
+  var roomId = "", roomLabel = "", pollT = null, lastSnap = "", migTried = false;
+  // Sin conexión: "queue" son los cambios que faltan por subir, en orden. Se guardan en el móvil con la copia de la sala.
+  var QK = "abecedario-cola-", CK = "abecedario-copia-", queue = [], flushing = null, gen = 0;
   // Plazas: cada sala admite 3 dispositivos. seat: "pending" (aún no ha entrado), "ok" o "legacy" (base de datos sin plazas).
   var SEATS = 3, DK = "abecedario-dispositivo", deviceId = "", seat = "pending", members = [], joining = null;
 
@@ -519,7 +524,7 @@ select {
     });
   }
   function dropPhoto(path) {
-    if (REMOTE && path && path.indexOf("data:") !== 0) api("/storage/v1/object/fotos/" + path, { method: "DELETE" }).catch(function () {});
+    if (REMOTE && path && path.indexOf("data:") !== 0) enqueue({ k: "photoDel", path: path });
   }
   function toRow(e) {
     return { id: e.id, room: roomId, rosco: e.rosco == null ? null : e.rosco, letter: e.letter, idea: e.idea || null, done_at: e.doneAt || null, note: e.note || null, photo: e.photo || null, created_at: e.created || new Date().toISOString(), updated_at: new Date().toISOString() };
@@ -581,22 +586,29 @@ select {
   }
   function kickOut(msg) { leaveRoom(true); gerr(msg); }
 
+  // Red caída o servidor sin responder: el cambio se queda en la cola y se reintenta. Otros errores no se arreglan reintentando.
+  function isNet(e) { return !e || !e.status || e.status >= 500 || e.status === 401 || e.status === 403 || e.status === 408 || e.status === 429; }
   function load() {
-    if (!REMOTE || !roomId || pending) return Promise.resolve();
+    if (!REMOTE || !roomId || flushing) return Promise.resolve();
     var rid = roomId;
     if (seat === "pending") {
       return join().then(function () { return load(); }, function (e) {
         if (rid !== roomId) return;
         if (e && e.full) kickOut("Esta sala ya tiene " + SEATS + " dispositivos dentro. Pedid a quien esté dentro que libere una plaza en Opciones (el engranaje) y volved a entrar.");
-        else { syncState = "error"; renderSync(); }
+        else { syncState = isNet(e) ? "offline" : "error"; renderSync(); }
       });
     }
+    if (queue.length) return flush().then(function (r) { if (r !== "net" && rid === roomId) return pull(); });
+    return pull();
+  }
+  function pull() {
+    var rid = roomId, g = gen;
     return Promise.all([
       api("/rest/v1/entrada?select=id,rosco,letter,idea,done_at,note,photo,created_at&room=eq." + rid + "&order=created_at").then(function (r) { return r.json(); }),
       api("/rest/v1/ajustes?select=data&room=eq." + rid).then(function (r) { return r.json(); }),
       loadMembers(rid)
     ]).then(function (res) {
-      if (rid !== roomId || pending) return;
+      if (rid !== roomId || flushing || g !== gen) return;
       if (res[2]) {
         var mine = res[2].some(function (m) { return m.device === deviceId; });
         if (!mine) { kickOut("Este dispositivo ya no tiene plaza en la sala: lo ha liberado alguien desde dentro. Si hay sitio, podéis volver a entrar con el nombre y la contraseña."); return; }
@@ -609,36 +621,114 @@ select {
         return migrate().then(function () { return load(); });
       }
       var next = res[0].filter(function (x) { return x.letter >= 0 && x.letter < LETTERS.length; }).map(fromRow);
-      var c = normCfg(res[1][0].data);
+      var m = overlay(next, normCfg(res[1][0].data)), c = m[1];
+      next = m[0];
       var snap = JSON.stringify([next, c]);
-      syncState = "live"; renderSync();
+      syncState = queue.length ? "saving" : "live"; renderSync();
       if (snap === lastSnap) return;
-      lastSnap = snap; entries = next; cfg = c; ensureRosco();
+      lastSnap = snap; entries = next; cfg = c; ensureRosco(); cacheSave();
       renderAll(); refreshSheet();
-    }).catch(function (e) { syncState = e && e.status === 404 ? "schema" : "error"; renderSync(); });
+    }).catch(function (e) { if (rid !== roomId) return; syncState = e && e.status === 404 ? "schema" : (isNet(e) ? "offline" : "error"); renderSync(); });
+  }
+  // Lo que llega de la sala, con encima los cambios de este móvil que aún no se han subido.
+  function overlay(list, c) {
+    queue.forEach(function (q) {
+      if (q.k === "entry") { var e = findEntry(q.id); list = list.filter(function (x) { return x.id !== q.id; }); if (e) list.push(e); }
+      else if (q.k === "del") list = list.filter(function (x) { return x.id !== q.id; });
+      else if (q.k === "delRosco") list = list.filter(function (x) { return x.rosco !== q.n; });
+      else if (q.k === "cfg") c = cfg;
+    });
+    list.sort(function (x, y) { return x.created < y.created ? -1 : x.created > y.created ? 1 : 0; });
+    return [list, c];
   }
 
-  function chain(key, fn) {
-    writing[key] = (writing[key] || Promise.resolve()).then(function () { pending++; return fn(); }).then(function () {
-      pending--; syncState = "live"; renderSync();
+  /* ---------- sin conexión: copia de la sala y cola de cambios ---------- */
+  function cacheSave() { if (!REMOTE || !roomId) return; try { localStorage.setItem(CK + roomId, JSON.stringify({ entries: entries, cfg: cfg })); } catch (e) {} }
+  function cacheLoad() {
+    try { var v = JSON.parse(localStorage.getItem(CK + roomId) || "null"); if (v) { entries = v.entries || []; cfg = normCfg(v.cfg); return true; } } catch (e) {}
+    return false;
+  }
+  function queueSave() {
+    try { if (queue.length) localStorage.setItem(QK + roomId, JSON.stringify(queue)); else localStorage.removeItem(QK + roomId); }
+    catch (e) { toast("No queda espacio en este móvil para guardar más cambios sin conexión."); }
+  }
+  function queueLoad() { try { queue = JSON.parse(localStorage.getItem(QK + roomId) || "[]") || []; } catch (e) { queue = []; } }
+  function forget(id) { try { localStorage.removeItem(QK + id); localStorage.removeItem(CK + id); } catch (e) {} }
+  function enqueue(op) {
+    // Si ya había un cambio pendiente de la misma cita o de los ajustes, vale solo el último.
+    if (op.k === "entry" || op.k === "del") queue = queue.filter(function (q) { return !((q.k === "entry" || q.k === "del") && q.id === op.id); });
+    if (op.k === "cfg") queue = queue.filter(function (q) { return q.k !== "cfg"; });
+    queue.push(op); gen++; queueSave(); cacheSave();
+    if (syncState !== "offline") { syncState = "saving"; renderSync(); } else renderSync();
+    flush();
+  }
+  function runOp(op) {
+    if (op.k === "entry") {
+      var cur = findEntry(op.id); if (!cur) return Promise.resolve();
+      var e = Object.assign({}, cur), local = e.photo && e.photo.indexOf("data:") === 0 ? e.photo : "";
+      // Una foto hecha sin conexión se sube primero; la cita se guarda ya con su ruta.
+      var up = local ? uploadPhoto(e.letter, local).then(function (path) {
+        e.photo = path; var now = findEntry(op.id);
+        if (now && now.photo === local) { now.photo = path; cacheSave(); }
+      }) : Promise.resolve();
+      return up.then(function () { return api("/rest/v1/entrada?on_conflict=id", { method: "POST", headers: JSONH, body: JSON.stringify([toRow(e)]) }); });
+    }
+    if (op.k === "del") return api("/rest/v1/entrada?id=eq." + op.id + "&room=eq." + roomId, { method: "DELETE" });
+    if (op.k === "delRosco") return api("/rest/v1/entrada?room=eq." + roomId + "&rosco=eq." + op.n, { method: "DELETE" });
+    if (op.k === "cfg") return api("/rest/v1/ajustes?on_conflict=room", { method: "POST", headers: JSONH, body: JSON.stringify([{ room: roomId, data: cfg, updated_at: new Date().toISOString() }]) });
+    if (op.k === "photoDel") return api("/storage/v1/object/fotos/" + op.path, { method: "DELETE" }).catch(function (e) { if (isNet(e) && e.status !== 401 && e.status !== 403) throw e; });
+    return Promise.resolve();
+  }
+  // Un cambio que la sala rechaza no se puede arreglar reintentando: se quita de la cola y se avisa.
+  function dropOp(op, e) {
+    var en = op.k === "entry" ? findEntry(op.id) : null;
+    if (en && e && e.status === 409) {
+      // Los dos móviles marcaron la misma letra del mismo rosco sin conexión: se queda la que llegó primero.
+      entries = entries.filter(function (x) { return x.id !== en.id; });
+      if (en.photo && en.photo.indexOf("data:") !== 0) dropPhoto(en.photo);
+      cacheSave(); renderAll(); refreshSheet();
+      toast("La " + LETTERS[en.letter] + " de " + roscoName(en.rosco) + " ya la había marcado otro móvil. Se queda esa.");
+    } else toast("La sala no aceptó un cambio y se ha descartado.");
+  }
+  // Sube la cola en orden. Devuelve "ok" si ha subido todo y "net" si se ha cortado por falta de conexión.
+  function flush() {
+    if (!REMOTE || !roomId) return Promise.resolve("ok");
+    if (flushing) return flushing;
+    if (!queue.length || seat === "pending") return Promise.resolve(queue.length ? "net" : "ok");
+    var rid = roomId;
+    function done(op) { var k = queue.indexOf(op); if (k >= 0) { queue.splice(k, 1); queueSave(); } }
+    function next() {
+      if (rid !== roomId || !queue.length) return Promise.resolve();
+      var op = queue[0];
+      return runOp(op).then(function () { done(op); return next(); }, function (e) {
+        if (rid !== roomId || isNet(e)) throw e;
+        done(op); dropOp(op, e); return next();
+      });
+    }
+    flushing = next().then(function () {
+      flushing = null;
+      if (rid !== roomId) return "ok";
+      syncState = "live"; renderSync();
+      return "ok";
     }, function () {
-      pending--; syncState = "error"; renderSync();
-      toast("No se pudo guardar. Comprueba la conexión y vuelve a intentarlo.");
+      flushing = null;
+      if (rid === roomId) { syncState = "offline"; renderSync(); }
+      return "net";
     });
-    return writing[key];
+    return flushing;
   }
   function persistEntry(e) {
-    if (!REMOTE) { lsSave(); return Promise.resolve(); }
-    return chain(e.id, function () { return api("/rest/v1/entrada?on_conflict=id", { method: "POST", headers: JSONH, body: JSON.stringify([toRow(e)]) }); });
+    if (!REMOTE) { lsSave(); return; }
+    enqueue({ k: "entry", id: e.id });
   }
   function removeEntry(e) {
     entries = entries.filter(function (x) { return x.id !== e.id; });
-    if (!REMOTE) { lsSave(); return Promise.resolve(); }
-    return chain(e.id, function () { return api("/rest/v1/entrada?id=eq." + e.id + "&room=eq." + roomId, { method: "DELETE" }); });
+    if (!REMOTE) { lsSave(); return; }
+    enqueue({ k: "del", id: e.id });
   }
   function persistCfg() {
-    if (!REMOTE) { lsSave(); return Promise.resolve(); }
-    return chain("cfg", function () { return api("/rest/v1/ajustes?on_conflict=room", { method: "POST", headers: JSONH, body: JSON.stringify([{ room: roomId, data: cfg, updated_at: new Date().toISOString() }]) }); });
+    if (!REMOTE) { lsSave(); return; }
+    enqueue({ k: "cfg" });
   }
 
   /* ---------- cambios ---------- */
@@ -684,7 +774,11 @@ select {
     delete cfg.roscos[n]; delete cfg.archived[n];
     if (!Object.keys(cfg.roscos).length) { var l = activeRoscos(); cfg.roscos[l[0]] = roscoName(l[0]); }
     ensureRosco(); savePrefs();
-    if (REMOTE && gone.length) chain("rosco-" + n, function () { return api("/rest/v1/entrada?room=eq." + roomId + "&rosco=eq." + n, { method: "DELETE" }); });
+    if (REMOTE && gone.length) {
+      var ids = gone.map(function (e) { return e.id; });
+      queue = queue.filter(function (q) { return !((q.k === "entry" || q.k === "del") && ids.indexOf(q.id) >= 0); });
+      enqueue({ k: "delRosco", n: n });
+    }
     persistCfg();
     renderAll(); renderSheet();
     toast(name + " borrado.");
@@ -709,9 +803,12 @@ select {
       live: REMOTE ? "Sincronizado con vuestra sala." : "Guardado para quien tenga acceso a esta página.",
       schema: "Falta preparar la base de datos (migracion.sql).",
       slow: "Sin conexión con los datos guardados. Puede que veas una versión antigua.",
-      error: "Sin conexión con la sala. Lo reintento solo."
+      error: "Sin conexión con la sala. Lo reintento solo.",
+      saving: "Guardando cambios…",
+      offline: queue.length ? "Sin conexión. " + (queue.length === 1 ? "1 cambio guardado en este móvil; se subirá solo." : queue.length + " cambios guardados en este móvil; se subirán solos.") : "Sin conexión. Estás viendo lo último guardado en este móvil."
     };
     $("#sync").textContent = m[syncState] || "";
+    $("#sync").classList.toggle("off", syncState === "offline" || syncState === "error");
   }
   function renderAll() { renderRosco(); renderGrid(); renderSync(); }
 
@@ -1040,9 +1137,11 @@ select {
       toast("Guardando la foto…");
       var oldPhoto = en.photo;
       shrink(t.files[0])
-        .then(function (url) { return REMOTE ? uploadPhoto(en.letter, url) : url; })
-        .then(function (ref) { setArm(""); dropPhoto(oldPhoto); updateEntry(id, { photo: ref }); toast("Foto guardada."); })
-        .catch(function () { toast("No se pudo guardar esa foto. Prueba con otra o revisa la conexión."); });
+        .then(function (url) {
+          setArm(""); updateEntry(id, { photo: url }); dropPhoto(oldPhoto);
+          toast(REMOTE && syncState === "offline" ? "Foto guardada en este móvil. Se subirá sola cuando haya conexión." : "Foto guardada.");
+        })
+        .catch(function () { toast("No se pudo guardar esa foto. Prueba con otra."); });
     }
   });
 
@@ -1061,7 +1160,9 @@ select {
     var f = $("#gname"); if (f) f.focus();
   }
   function startRoom(id, label, pass) {
-    roomId = id; roomLabel = label; roomPass = pass || ""; showPass = false; entries = []; cfg = defCfg(); lastSnap = ""; syncState = "loading"; migTried = false; writing = {};
+    roomId = id; roomLabel = label; roomPass = pass || ""; showPass = false; entries = []; cfg = defCfg(); lastSnap = ""; syncState = "loading"; migTried = false; flushing = null;
+    queueLoad();
+    if (cacheLoad() && navigator.onLine === false) syncState = "offline";
     seat = "pending"; members = []; joining = null;
     ensureRosco();
     $("#gate").hidden = true; lockBody(false);
@@ -1073,7 +1174,12 @@ select {
   }
   // kicked = true: ya no tiene plaza, no hace falta liberarla.
   function leaveRoom(kicked) {
+    if (kicked !== true && queue.length) {
+      toast("Hay " + queue.length + (queue.length === 1 ? " cambio" : " cambios") + " sin subir. Conectaos a internet antes de salir para no perderlos.");
+      return;
+    }
     if (kicked !== true && seat === "ok") freeSeat(deviceId).catch(function () {});
+    forget(roomId); queue = [];
     clearInterval(pollT); roomId = ""; entries = []; cfg = defCfg(); lastSnap = ""; seat = "pending"; members = [];
     if (sheetMode) closeSheet();
     try { localStorage.removeItem(RK); } catch (e) {}
@@ -1130,6 +1236,12 @@ select {
   $("#leave").addEventListener("click", function () { leaveRoom(); });
   $("#toast").addEventListener("click", function () { clearTimeout(toastTimer); $("#toast").hidden = true; });
   document.addEventListener("visibilitychange", function () { if (!document.hidden) load(); });
+  window.addEventListener("online", function () { load(); });
+  window.addEventListener("offline", function () { if (REMOTE && roomId) { syncState = "offline"; renderSync(); } });
+  // Copia de la app para abrir sin conexión (solo en https o en local).
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))) {
+    window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
+  }
 
   function init() {
     loadPrefs(); applyTheme();

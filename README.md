@@ -25,6 +25,8 @@ Cada sala admite hasta **3 dispositivos**. Desde Opciones se puede liberar una p
 
 Para tenerla como app, guardadla en la pantalla de inicio: en iPhone, Safari → Compartir → Añadir a pantalla de inicio.
 
+**Sin conexión** también funciona: abre con lo último guardado, y lo que marquéis (notas y fotos incluidas) se queda en el móvil y se sube solo cuando vuelve internet. Lo único que necesita conexión es entrar en una sala y liberar plazas.
+
 ## Formas de jugar
 
 Se cambia en cualquier momento desde Opciones.
@@ -42,6 +44,7 @@ La app trae un banco de **216 ideas**, 8 por letra, y todas empiezan por su letr
 - **Datos:** en [Supabase](https://supabase.com). Las tablas son `entrada` (las citas), `ajustes` (roscos e ideas propias) y `miembro` (dispositivos de cada sala). Las fotos van en Storage.
 - **Seguridad:** el identificador de la sala se calcula en el móvil a partir del nombre y la contraseña (PBKDF2). Las políticas de la base de datos (RLS) hacen que cada sala solo pueda leer y escribir lo suyo.
 - **Publicación:** en Cloudflare Pages. Cada push a `main` publica la carpeta `public/`.
+- **Sin conexión:** [`public/sw.js`](public/sw.js) guarda una copia de la app. La app guarda en el móvil una copia de la sala y una cola con los cambios pendientes, que sube en orden al volver la conexión.
 - **Mantenimiento:** una tarea de GitHub Actions ([`mantener-supabase.yml`](.github/workflows/mantener-supabase.yml)) consulta Supabase cada 3 días para que el proyecto gratuito no se pause.
 
 ## Archivos

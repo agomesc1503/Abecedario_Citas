@@ -96,7 +96,7 @@ Se decide después de usar la Fase 1 un tiempo. Ideas:
 - ⬜ Valoración de cada cita y ranking de las mejores.
 - ⬜ Fecha prevista o recordatorio ("esta letra la hacemos el sábado").
 - ⬜ Resumen del año con las fotos.
-- 🟡 Instalar como app en el móvil (PWA). Ya tiene icono y manifest; falta que funcione sin conexión.
+- ✅ Instalar como app en el móvil y usarla sin conexión: abre sin internet, enseña lo último guardado y los cambios (también las fotos) se suben solos al volver la conexión. Si dos móviles marcan la misma letra del mismo rosco sin conexión, se queda la primera que llega.
 
 ## Fase 3: Más personas ⬜
 
