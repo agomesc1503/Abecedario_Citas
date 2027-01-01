@@ -4,7 +4,7 @@
 
 <p align="center">Una letra, una cita. 27 letras (de la A a la Z, con la Ñ), una cita por letra.</p>
 
-<p align="center"><a href="https://abecedario-citas.pages.dev">abecedario-citas.pages.dev</a> · versión 1.0.0 · <a href="CHANGELOG.md">cambios</a> · <a href="LICENSE">MIT</a></p>
+<p align="center"><a href="https://abecedario-citas.pages.dev">abecedario-citas.pages.dev</a> · versión 1.1.0 · <a href="CHANGELOG.md">cambios</a> · <a href="LICENSE">MIT</a></p>
 
 ---
 
@@ -54,6 +54,7 @@ La app trae un banco de **216 ideas**, 8 por letra, y todas empiezan por su letr
 | `public/` | La web publicada: la app, los iconos y el manifest. |
 | `migracion.sql` | SQL de las tablas de roscos y ajustes (ya aplicado). |
 | `plazas.sql` | SQL del límite de 3 dispositivos por sala (ya aplicado). |
+| `plazas-2.sql` | SQL del último uso y de las plazas que caducan a los 30 días. |
 | `IDEAS.md` | El banco de ideas, letra por letra. |
 | `ROADMAP.md` | Lo hecho y lo que viene. |
 | `CHANGELOG.md` | Qué trae cada versión. |

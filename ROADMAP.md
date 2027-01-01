@@ -4,7 +4,7 @@ Sin fechas. Cada fase empieza cuando la anterior está usada y asentada.
 
 Leyenda: ✅ hecho · 🟡 a medias · ⬜ pendiente
 
-Versión actual: **1.0.0** (Fases 0 y 1). Lo que trae cada versión está en `CHANGELOG.md`.
+Versión actual: **1.1.0**. Lo que trae cada versión está en `CHANGELOG.md`.
 
 ---
 
@@ -100,6 +100,11 @@ La app permite jugar de dos formas, y se cambia de una a otra en cualquier momen
 ### 1.13 Comprobación final ✅
 - ✅ Entrar los dos en la web nueva y confirmar que se ven las citas y las fotos del Rosco 1.
 
+### 1.14 Plazas más claras ✅ · v1.1.0
+- ✅ La app de la pantalla de inicio sale como «App» en la lista de dispositivos (en el iPhone cuenta aparte de Safari).
+- ✅ Cada dispositivo muestra su último uso.
+- ✅ Si la sala está llena, las plazas sin usar en 30 días se liberan solas (`plazas-2.sql`).
+
 ---
 
 ## Fase 2: Mejoras de uso ⬜
@@ -124,7 +129,7 @@ A largo plazo:
 
 ## Notas técnicas
 
-- **Archivos:** `public/index.html` es la app completa. `migracion.sql` es el SQL de la Fase 1 (ya ejecutado). `index.v1.backup.html` es la versión anterior. `plazas.sql` es el SQL del límite de dispositivos (ya ejecutado). `IDEAS.md` lista el banco de ideas; las ideas se cambian en `BANK` dentro de `public/index.html`.
+- **Archivos:** `public/index.html` es la app completa. `migracion.sql` es el SQL de la Fase 1 (ya ejecutado). `index.v1.backup.html` es la versión anterior. `plazas.sql` es el SQL del límite de dispositivos (ya ejecutado) y `plazas-2.sql` el del último uso y la caducidad de plazas. `IDEAS.md` lista el banco de ideas; las ideas se cambian en `BANK` dentro de `public/index.html`.
 - **Versiones:** la versión está en `VERSION` dentro de `public/index.html` y se ve al final de Opciones. Al publicar una nueva, súbela ahí y añádela a `CHANGELOG.md`.
 - **Sin conexión:** `public/sw.js` guarda la app en el móvil. Si cambia la lista de archivos de la app, sube la versión de `CACHE` en `sw.js`.
 - **Logo:** los originales están en `logo/` (`logo.svg`, `logo-cuadrado.svg` y `logo-sin-fondo.svg`). Los iconos publicados están en `public/`.

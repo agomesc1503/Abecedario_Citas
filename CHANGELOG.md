@@ -2,6 +2,12 @@
 
 Las versiones siguen [versionado semántico](https://semver.org/lang/es/): el primer número sube con cambios grandes, el segundo con novedades y el tercero con arreglos.
 
+## 1.1.0 · 2027-01-01
+
+- **Plazas que caducan:** si la sala está llena, las plazas que llevan más de 30 días sin usarse se liberan solas para dejar entrar al nuevo dispositivo. Necesita `plazas-2.sql` en Supabase.
+- **La app instalada se distingue:** en la lista de dispositivos sale como «iPhone · App», y Safari como «iPhone · Safari». En el iPhone cuentan como dos dispositivos distintos.
+- **Último uso** de cada dispositivo en Opciones, en lugar de la fecha de entrada.
+
 ## 1.0.0 · 2027-01-01
 
 Primera versión completa. Corresponde a la Fase 0 y la Fase 1 del [roadmap](ROADMAP.md).

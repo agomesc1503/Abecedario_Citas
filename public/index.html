@@ -319,7 +319,7 @@ select {
 <script>
 (function () {
   // Datos de tu proyecto de Supabase (Project Settings > API). Son públicos por diseño.
-  var VERSION = "1.0.0";
+  var VERSION = "1.1.0";
   var CFG = { url: "https://drlucgzcxoxljntflxid.supabase.co", key: "sb_publishable_7TXEfa5wZ8lxpnGsy5ygIA_QU37Ek0v" };
   var REMOTE = /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(CFG.url) && CFG.key.length > 20 && !/TU_CLAVE/.test(CFG.key);
   var RK = "abecedario-sala-v1";
@@ -554,7 +554,8 @@ select {
     var u = navigator.userAgent || "";
     var d = /iPhone/.test(u) ? "iPhone" : /iPad/.test(u) ? "iPad" : /Android/.test(u) ? (/Mobile/.test(u) ? "Móvil Android" : "Tablet Android")
       : /Windows/.test(u) ? "Ordenador Windows" : /Macintosh/.test(u) ? "Mac" : /Linux/.test(u) ? "Ordenador Linux" : "Dispositivo";
-    var b = /Edg\//.test(u) ? "Edge" : /SamsungBrowser/.test(u) ? "Samsung Internet" : /Firefox|FxiOS/.test(u) ? "Firefox" : /Chrome|CriOS/.test(u) ? "Chrome" : /Safari/.test(u) ? "Safari" : "";
+    var app = navigator.standalone === true || (window.matchMedia && matchMedia("(display-mode: standalone)").matches);
+    var b = app ? "App" : /Edg\//.test(u) ? "Edge" : /SamsungBrowser/.test(u) ? "Samsung Internet" : /Firefox|FxiOS/.test(u) ? "Firefox" : /Chrome|CriOS/.test(u) ? "Chrome" : /Safari/.test(u) ? "Safari" : "";
     return (d + (b ? " · " + b : "")).slice(0, 40);
   }
   // Entra en la sala ocupando una plaza (o confirma la que ya tiene). Si está llena, falla con full = true.
@@ -568,7 +569,7 @@ select {
       body: JSON.stringify([{ room: rid, device: deviceId, label: devLabel() }])
     }).then(function (r) {
       if (rid !== roomId) return;
-      if (r.ok) { seat = "ok"; return; }
+      if (r.ok) { seat = "ok"; seenAt = 0; return; }
       if (r.status === 404) { seat = "legacy"; return; }
       return r.text().then(function (t) {
         var er = new Error("join " + r.status); er.full = /sala_llena/.test(t); throw er;
@@ -579,8 +580,15 @@ select {
   }
   function loadMembers(rid) {
     if (seat !== "ok") return Promise.resolve(null);
-    return api("/rest/v1/miembro?select=device,label,joined_at&room=eq." + rid + "&order=joined_at")
+    return api("/rest/v1/miembro?select=*&room=eq." + rid + "&order=joined_at")
       .then(function (r) { return r.json(); }, function (e) { if (e.status === 404) { seat = "legacy"; return null; } throw e; });
+  }
+  // Marca la plaza como usada ahora y actualiza su nombre (plazas-2.sql). Si la base aún no lo tiene, no pasa nada.
+  var seenAt = 0;
+  function touchSeat() {
+    if (seat !== "ok" || Date.now() - seenAt < 6 * 3600e3) return;
+    seenAt = Date.now();
+    api("/rest/v1/rpc/miembro_visto", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ etiqueta: devLabel() }) }).catch(function () {});
   }
   function freeSeat(dev) {
     return api("/rest/v1/miembro?room=eq." + roomId + "&device=eq." + encodeURIComponent(dev), { method: "DELETE" });
@@ -612,6 +620,7 @@ select {
       if (rid !== roomId || flushing || g !== gen) return;
       if (res[2]) {
         var mine = res[2].some(function (m) { return m.device === deviceId; });
+        if (mine) touchSeat();
         if (!mine) { kickOut("Este dispositivo ya no tiene plaza en la sala: lo ha liberado alguien desde dentro. Si hay sitio, podéis volver a entrar con el nombre y la contraseña."); return; }
         var ms = JSON.stringify(res[2]);
         if (ms !== JSON.stringify(members)) { members = res[2]; if (sheetMode === "opts") refreshSheet(); }
@@ -914,6 +923,14 @@ select {
     return h;
   }
 
+  function usedWhen(m, me) {
+    var fmt = function (d) { return d.toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" }); };
+    if (me) return "Usándose ahora";
+    var d = new Date(m.last_seen || "");
+    if (isNaN(d)) { d = new Date(m.joined_at); return isNaN(d) ? "" : "Desde el " + fmt(d); }
+    var days = Math.floor((Date.now() - d) / 864e5);
+    return "Último uso: " + (days < 1 ? "hoy" : days < 2 ? "ayer" : days < 31 ? "hace " + days + " días" : "el " + fmt(d));
+  }
   function optsHtml() {
     var rosco = prefs.mode === "rosco";
     var h = '<div class="shead"><h2 class="plan" style="margin:6px 0 0">Opciones</h2><button class="x" data-act="close" type="button" aria-label="Cerrar">' + XICON + "</button></div>";
@@ -951,12 +968,11 @@ select {
       if (seat === "ok" && members.length) {
         h += '<span class="lab">Dispositivos · ' + members.length + " de " + SEATS + "</span>";
         h += members.map(function (m) {
-          var me = m.device === deviceId, k = "kick:" + m.device, d = new Date(m.joined_at);
-          var when = isNaN(d) ? "" : "Desde el " + d.toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" });
+          var me = m.device === deviceId, k = "kick:" + m.device, when = usedWhen(m, me);
           return '<div class="mrow"><div><b>' + esc(m.label || "Dispositivo") + "</b>" + (me ? " <span class=\"chip done\">Este</span>" : "") + "<small>" + esc(when) + "</small></div>" +
             (me ? "" : '<button class="btn link" data-act="kick" data-d="' + esc(m.device) + '" type="button">' + (arm === k ? "¿Liberar? Toca otra vez" : "Liberar plaza") + "</button>") + "</div>";
         }).join("");
-        h += '<p class="hint">Solo pueden entrar ' + SEATS + " dispositivos. Si cambiáis de móvil o borráis los datos del navegador, liberad aquí la plaza del antiguo. Al salir de la sala, este dispositivo deja su plaza libre.</p>";
+        h += '<p class="hint">Solo pueden entrar ' + SEATS + " dispositivos. En el iPhone, Safari y la app de la pantalla de inicio cuentan por separado. Si cambiáis de móvil o borráis los datos del navegador, liberad aquí la plaza del antiguo. Las plazas sin usar en 30 días se liberan solas cuando hace falta sitio.</p>";
       }
     }
     h += '<p class="hint" style="margin-top:22px;text-align:center">Abecedario de citas · versión ' + VERSION + "</p>";
