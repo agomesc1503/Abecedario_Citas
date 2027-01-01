@@ -319,6 +319,7 @@ select {
 <script>
 (function () {
   // Datos de tu proyecto de Supabase (Project Settings > API). Son públicos por diseño.
+  var VERSION = "1.0.0";
   var CFG = { url: "https://drlucgzcxoxljntflxid.supabase.co", key: "sb_publishable_7TXEfa5wZ8lxpnGsy5ygIA_QU37Ek0v" };
   var REMOTE = /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(CFG.url) && CFG.key.length > 20 && !/TU_CLAVE/.test(CFG.key);
   var RK = "abecedario-sala-v1";
@@ -958,6 +959,7 @@ select {
         h += '<p class="hint">Solo pueden entrar ' + SEATS + " dispositivos. Si cambiáis de móvil o borráis los datos del navegador, liberad aquí la plaza del antiguo. Al salir de la sala, este dispositivo deja su plaza libre.</p>";
       }
     }
+    h += '<p class="hint" style="margin-top:22px;text-align:center">Abecedario de citas · versión ' + VERSION + "</p>";
     return h;
   }
 

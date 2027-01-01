@@ -4,7 +4,7 @@
 
 <p align="center">Una letra, una cita. 27 letras (de la A a la Z, con la Ñ), una cita por letra.</p>
 
-<p align="center"><a href="https://abecedario-citas.pages.dev">abecedario-citas.pages.dev</a></p>
+<p align="center"><a href="https://abecedario-citas.pages.dev">abecedario-citas.pages.dev</a> · versión 1.0.0 · <a href="CHANGELOG.md">cambios</a> · <a href="LICENSE">MIT</a></p>
 
 ---
 
@@ -56,8 +56,10 @@ La app trae un banco de **216 ideas**, 8 por letra, y todas empiezan por su letr
 | `plazas.sql` | SQL del límite de 3 dispositivos por sala (ya aplicado). |
 | `IDEAS.md` | El banco de ideas, letra por letra. |
 | `ROADMAP.md` | Lo hecho y lo que viene. |
+| `CHANGELOG.md` | Qué trae cada versión. |
 | `logo/` | El logo en SVG y las pruebas de diseño. |
 | `index.v1.backup.html` | La primera versión de la app, como copia de seguridad. |
+| `LICENSE` | Licencia MIT. |
 
 ## Probarla en local
 
@@ -72,3 +74,9 @@ Y abrir http://localhost:8000. Usa la misma base de datos que la web publicada.
 ## Lo que viene
 
 Filtros para Sorpréndenos, valorar las citas, recordatorios, un resumen del año con las fotos y, más adelante, espacios para amigos y familia. El detalle está en [ROADMAP.md](ROADMAP.md).
+
+## Licencia
+
+Código abierto con licencia [MIT](LICENSE): se puede usar, copiar y modificar libremente, manteniendo el aviso de autoría.
+
+La clave de Supabase que aparece en el código es la pública (*publishable*), pensada para ir en el navegador. Lo que protege los datos son las políticas RLS: sin el nombre y la contraseña de una sala no se puede leer ni escribir en ella. Si haces tu propia copia, crea tu propio proyecto de Supabase y cambia la URL y la clave en `CFG` dentro de `public/index.html`.
